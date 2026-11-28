@@ -63,10 +63,13 @@ export function initAudio(events, { getCamera } = {}) {
     sfxBus = ctx.createGain(); sfxBus.connect(master);
     voiceBus = ctx.createGain(); voiceBus.connect(master);
     applyVolumes();
-    // the sprite first so the fight sounds are ready soonest, then the loops
+    // the sprite first so the fight sounds are ready soonest, then the loops;
+    // the voices load beside the loops so a slow voice file never holds up music
     load('sfx').then((b) => { sprite = b; })
-      .then(() => load('voices')).then((b) => { voices = b; })
-      .then(() => Promise.all(['title', 'battle', 'crowd'].map(load)))
+      .then(() => {
+        load('voices').then((b) => { voices = b; });
+        return Promise.all(['title', 'battle', 'crowd'].map(load));
+      })
       .finally(() => setScene(scene, 2));
   }
 

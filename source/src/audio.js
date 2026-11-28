@@ -1,4 +1,4 @@
-// Sound and music. Every clip was generated with Higgsfield (Mirelo SFX, Sonilo music, Inworld announcer),
+// Sound and music. Fighter voices come from ElevenLabs (see voices.js); every other clip was generated with Higgsfield (Mirelo SFX, Sonilo music, Inworld announcer),
 // trimmed, peak-levelled and packed into four compressed files on Higgsfield's CDN:
 //   sfx     one ~470 KB sprite holding every effect and announcer call (offsets in SPRITE)
 //   crowd   a 10 s arena murmur that loops under every match
@@ -8,6 +8,7 @@
 // and the game stays silent rather than stalling if a file can't be fetched.
 import * as THREE from 'three';
 import { SKILLS, POWERUPS } from './config.js';
+import { VOICE_SPRITE } from './voices.js';
 
 const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3Ca8TrzXB9OGqAMXyMN8bLQGzHv/';
 const FILES = {
@@ -15,6 +16,7 @@ const FILES = {
   crowd: '063bd605-232a-4447-9db6-be752eb24f43.mp3',
   battle: '3afdb38b-06dc-4bc3-942a-b33c2b07a00e.mp3',
   title: '1f16181f-0a14-45f6-b7ed-db90bfc75abd.mp3',
+  voices: '5e87cb81-cd28-40c3-abcb-8bee883cafc4.mp3', // fighter voices from ElevenLabs (VOICE_SPRITE in voices.js)
 };
 // [start, length] in seconds inside the sfx sprite
 const SPRITE = {
@@ -36,13 +38,13 @@ const PER_SOUND = 4;     // and on copies of any one effect
 
 export function initAudio(events, { getCamera } = {}) {
   let ctx = null, master, limiter, tap = null, musicBus, sfxBus, voiceBus, ambBus;
-  let sprite = null;
+  let sprite = null, voices = null;
   const buffers = {};
   const live = [];                 // { src, name, end }
   const recent = new Map();        // name -> last start time, to drop exact duplicates in the same frame
   let musicVol = 0.7, sfxVol = 0.85, muted = false;
   let scene = 'title', music = null, crowd = null, lastKoCall = -10;
-  const stats = { played: 0, dropped: 0, loaded: [], errors: [] };
+  const stats = { played: 0, dropped: 0, voiced: {}, loaded: [], errors: [] };
   const tmp = new THREE.Vector3();
 
   function unlock() {
@@ -63,12 +65,14 @@ export function initAudio(events, { getCamera } = {}) {
     applyVolumes();
     // the sprite first so the fight sounds are ready soonest, then the loops
     load('sfx').then((b) => { sprite = b; })
+      .then(() => load('voices')).then((b) => { voices = b; })
       .then(() => Promise.all(['title', 'battle', 'crowd'].map(load)))
       .finally(() => setScene(scene, 2));
   }
 
   async function load(key) {
     if (buffers[key]) return buffers[key];
+    if (!FILES[key]) return null;
     try {
       const res = await fetch(CDN + FILES[key], { mode: 'cors' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -107,8 +111,10 @@ export function initAudio(events, { getCamera } = {}) {
 
   // play one clip from the sprite
   function play(name, { gain = 1, rate = 1, vary = 0.06, fighter = null, bus = null, delay = 0 } = {}) {
-    if (!ctx || !sprite || muted) return null;
-    const seg = SPRITE[name];
+    const vo = VOICE_SPRITE[name];
+    const buf = vo ? voices : sprite;
+    if (!ctx || !buf || muted) return null;
+    const seg = vo || SPRITE[name];
     if (!seg) return null;
     const now = ctx.currentTime;
     if (now - (recent.get(name) ?? -1) < 0.03) { stats.dropped++; return null; }
@@ -119,7 +125,7 @@ export function initAudio(events, { getCamera } = {}) {
     if (live.length >= MAX_VOICES) stopVoice(live[0]);
 
     const src = ctx.createBufferSource();
-    src.buffer = sprite;
+    src.buffer = buf;
     src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary);
     const g = ctx.createGain();
     const p = place(fighter);
@@ -252,6 +258,61 @@ export function initAudio(events, { getCamera } = {}) {
   const isHuman = (f) => !!f?.isHuman;
   const elementOf = (f) => ELEMENT[f?.def?.special] || 'shadow';
 
+  // ---- fighter voices (voices.js) ----
+  // One line per fighter at a time, at most two fighters talking at once, and short gaps between grunts
+  // so a long combo doesn't turn into a wall of shouting.
+  const talking = new Map();       // fighter id -> { voice, until, next }
+  const MAX_TALKERS = 2;
+  let lastFighters = null;     // the round's fighters, for the intro battle cry
+  function takes(id, line) {
+    const out = [];
+    if (VOICE_SPRITE[`${id}_${line}`]) out.push(`${id}_${line}`);
+    for (let i = 1; VOICE_SPRITE[`${id}_${line}_${i}`]; i++) out.push(`${id}_${line}_${i}`);
+    return out;
+  }
+  function voice(fighterOrId, line, { force = false, chance = 1, gap = 0, delay = 0, gain = 1 } = {}) {
+    if (!ctx || !voices || muted) return null;
+    const f = typeof fighterOrId === 'string' ? null : fighterOrId;
+    const id = f ? f.def?.id : fighterOrId;
+    const names = takes(id, line);
+    if (!names.length || Math.random() > chance) return null;
+    const now = ctx.currentTime, key = f || id;
+    const st = talking.get(key);
+    if (st && !force && (now < st.until || now < st.next)) return null;
+    let busy = 0;
+    for (const [k, v] of talking) if (k !== key && v.until > now) busy++;
+    if (busy >= MAX_TALKERS && !force) return null;
+    if (st && force && st.until > now) stopVoice(st.voice);
+    const name = names[(Math.random() * names.length) | 0];
+    const v = play(name, { fighter: f, bus: voiceBus, vary: 0.02, delay, gain });
+    if (!v) return null;
+    talking.set(key, { voice: v, until: v.end, next: v.end + gap });
+    stats.voiced[line] = (stats.voiced[line] || 0) + 1;
+    return v;
+  }
+  const voiced = (f) => !!f?.def?.id && takes(f.def.id, 'ko').length > 0;
+
+  events.on('swing', ({ fighter, heavy }) => {
+    if (heavy) voice(fighter, 'heavy', { chance: 0.45, gap: 1.4 });
+    else voice(fighter, 'attack', { chance: 0.22, gap: 1.6, gain: 0.8 });
+  });
+  events.on('hit', ({ fighter, heavy, damage, ko }) => {
+    if (!ko && (heavy || (damage || 0) >= 8)) voice(fighter, 'hurt', { chance: 0.6, gap: 1.0, force: !!heavy });
+  });
+  events.on('special', ({ fighter }) => {
+    voice(fighter, 'special', { force: true });
+    if (voiced(fighter)) play(`${fighter.def.id}_sig`, { fighter, gain: 0.55, vary: 0 });
+  });
+  events.on('emote', ({ fighter, id }) => { if (id === 'taunt') voice(fighter, Math.random() < 0.5 ? 'taunt1' : 'taunt2', { force: true }); });
+  events.on('ko', ({ fighter }) => voice(fighter, 'ko', { force: true }));
+  events.on('fight', ({ round } = {}) => {
+    const fs = (lastFighters || []).filter(voiced);
+    if (!fs.length || (round > 1 && Math.random() < 0.5)) return;
+    const humans = fs.filter(isHuman);
+    const pool = humans.length && round === 1 ? humans : fs;
+    voice(pool[(Math.random() * pool.length) | 0], 'intro', { force: true, delay: 0.9 });
+  });
+  events.on('roundEnd', ({ winner }) => { if (winner) voice(winner, Math.random() < 0.5 ? 'taunt1' : 'taunt2', { chance: 0.5, delay: 0.9 }); });
   events.on('swing', ({ fighter, heavy }) => play(heavy ? 'whoosh_heavy' : 'whoosh_light', { fighter, gain: heavy ? 0.5 : 0.32, vary: 0.1 }));
   events.on('hit', ({ fighter, kind, heavy, damage }) => {
     const loud = Math.min(1, 0.55 + (damage || 0) / 30);
@@ -315,7 +376,9 @@ export function initAudio(events, { getCamera } = {}) {
     // one "K.O.!" at a time even when two fighters drop together
     if (ctx && ctx.currentTime - lastKoCall > 1.6) { lastKoCall = ctx.currentTime; say('vo_ko', 0.25); }
   });
-  events.on('roundStart', ({ round, final }) => {
+  events.on('roundStart', ({ round, final, fighters }) => {
+    lastFighters = fighters || null;
+    talking.clear();
     setScene('battle');
     play('gong', { gain: 0.8, vary: 0 });
     say(final || round > 3 ? 'vo_final' : `vo_round${Math.max(1, round || 1)}`, 0.5);
@@ -323,8 +386,9 @@ export function initAudio(events, { getCamera } = {}) {
   events.on('fight', () => { say('vo_fight'); roar(0.8, 1.5); });
   events.on('suddenDeath', () => { play('gong', { gain: 0.9, rate: 0.85, vary: 0 }); say('vo_suddendeath', 0.4); roar(0.7); });
   events.on('roundEnd', () => { play('crowd_cheer', { gain: 0.7 }); roar(1, 3); });
-  events.on('matchEnd', () => {
+  events.on('matchEnd', ({ winner } = {}) => {
     say('vo_victory', 1.2);
+    if (winner) voice(winner, 'win', { force: true, delay: 2.5 });
     play('crowd_cheer', { gain: 0.9, delay: 1 });
     roar(1, 4);
     setTimeout(() => { if (scene === 'battle') setScene('title', 3); }, 4000);
@@ -340,6 +404,13 @@ export function initAudio(events, { getCamera } = {}) {
       applyVolumes();
     },
     play,
+    // a fighter's line by roster id, e.g. on the character select screen: voice('titan', 'pick')
+    pickVoice(id) {
+      const v = voice(id, 'pick', { force: true });
+      if (v) play(`${id}_sig`, { gain: 0.5, vary: 0 });
+      return !!v;
+    },
+    voice,
     // The mixed output as a MediaStream, for recording the replay clip with its sound (null while locked).
     captureStream() {
       if (!ctx?.createMediaStreamDestination) return null;

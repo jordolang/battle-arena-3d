@@ -377,13 +377,18 @@ Marked strikes (Meteor, Glacial Spike) show a circle under the target first; dod
 - `hill.js` king of the hill (ring, scoring, respawns, scoreboard) · `arcade.js` the arcade ladder and its boss
 - `social.js` emotes, taunts and quick chat · `friends.js` / `friends-ui.js` the friends list, presence and room invites
 - `replay.js` instant replay of the final knockout, the fight promo reel with its bullet time, and their shareable video clips (`share.js` posts them) · `highlights.js` picks the promo's moments
-- `events.js` event bus · `audio.js` sound effects, announcer, crowd and music · `config.js` roster, frame data, skills, stamina, teams, bindings, AI tuning
+- `events.js` event bus · `audio.js` sound effects, announcer, crowd, music and fighter voices · `voices.js` fighter voice lines · `config.js` roster, frame data, skills, stamina, teams, bindings, AI tuning
 
 ## Extension points for later passes
 - **Audio:** built. `audio.js` listens to `events` and plays Higgsfield-generated clips (Mirelo effects, Sonilo music,
   Inworld announcer) from four compressed files on Higgsfield's CDN: one effects sprite (offsets in `SPRITE`), a crowd
   loop and two music loops, crossfaded so they loop without a seam. Sound unlocks on the first key or click; Music and
   Sound effects volumes live in the fight setup. `window.__arena.audio.stats` shows what loaded and played.
+- **Fighter voices:** Titan, Ember, Frost and Shade talk. `voices.js` lists each fighter's ElevenLabs voice and lines
+  (pick-screen tag phrase, round intro, two taunts, attack and heavy grunts, special call, hurt, KO cry, victory line,
+  and a signature sound effect from ElevenLabs' sound model), packed into one sprite on the same CDN (`FILES.voices`,
+  offsets in `VOICE_SPRITE`). `audio.js` plays them from the same events: one line per fighter at a time, two
+  fighters at most, short gaps between grunts. `audio.stats.voiced` counts lines played.
 - **Online multiplayer:** built (see above). Every fighter is driven by a controller with `getIntent(fighter, world)`;
   remote players use `NetController` on the host. Online clients receive `events` too, with fighters resolved locally.
 - **Replays:** built. While a match runs, `replay.js` keeps the last 14 seconds of poses, projectiles, effects and

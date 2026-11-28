@@ -182,27 +182,6 @@ export const SKILLS = {
                   color: 0xffdd77, radius: 3.3, damage: 9, knock: 5, stun: 0.9, hint: 'Stomps the ground and stuns everyone close by' },
   avalanche:    { label: 'Avalanche Charge', type: 'leap', cost: 22, cooldown: 8, startup: 0.18, recovery: 0.35, pose: 'venom',
                   color: 0xc8a070, range: 7.5, damage: 13, knock: 10, knockdown: true, hint: 'Charges into the nearest foe and bowls them over' },
-  // Onyx, warrior
-  shatter:      { label: 'Shatter Strike', type: 'wave', cost: 24, cooldown: 8, startup: 0.32, recovery: 0.35, pose: 'slam',
-                  color: 0xd0e4ff, length: 4, arc: 0.6, damage: 12, knock: 9, knockdown: true, hint: 'Smashes the floor, knocking down everything just ahead' },
-  guardcrush:   { label: 'Guard Crusher', type: 'wave', cost: 20, cooldown: 6, startup: 0.24, recovery: 0.3, pose: 'ironwill',
-                  color: 0x9fb4d0, length: 2.5, arc: 0.8, damage: 11, knock: 7, unblockable: true, stun: 0.6, hint: 'An iron blow that smashes through any block' },
-  cyclone:      { label: 'Iron Cyclone', type: 'nova', cost: 24, cooldown: 9, startup: 0.22, recovery: 0.35, pose: 'ironwill',
-                  color: 0xb8c4d8, radius: 2.9, damage: 11, knock: 8, hint: 'Spins with iron fists, hitting everyone around you' },
-  // Kane, warrior
-  bloodrush:    { label: 'Blood Rush', type: 'leap', cost: 20, cooldown: 7, startup: 0.14, recovery: 0.32, pose: 'venom',
-                  color: 0xff3030, range: 8, damage: 11, knock: 7, drain: 0.4, hint: 'Lunges at the nearest foe and drinks their blood' },
-  reaver:       { label: 'Reaver Slash', type: 'wave', cost: 20, cooldown: 6, startup: 0.18, recovery: 0.3, pose: 'spear',
-                  color: 0xff5a4a, length: 2.6, arc: 1.0, damage: 12, knock: 6, drain: 0.6, hint: 'A savage slash that heals you for part of the damage' },
-  crimsonwhirl: { label: 'Crimson Whirl', type: 'nova', cost: 22, cooldown: 9, startup: 0.2, recovery: 0.32, pose: 'ironwill',
-                  color: 0xd01a2a, radius: 2.8, damage: 8, knock: 6, bleed: 4, hint: 'A spinning cut that leaves everyone around you bleeding' },
-  // Viper, ranged
-  spit:         { label: 'Venom Spit', type: 'bolt', cost: 16, cooldown: 4, startup: 0.16, recovery: 0.26, pose: 'spear',
-                  color: 0x9dff3a, glow: 0x5fd010, speed: 25, life: 0.8, size: 0.5, damage: 5, poison: 4, knock: 3, hint: 'A glob of venom that poisons' },
-  fangvolley:   { label: 'Fang Volley', type: 'bolt', cost: 22, cooldown: 7, startup: 0.2, recovery: 0.3, pose: 'fireball',
-                  color: 0xd8ff8a, glow: 0x7fd030, count: 5, spread: 0.16, speed: 27, life: 0.65, size: 0.38, damage: 4, poison: 1.5, knock: 2, hint: 'A fan of five venom darts' },
-  piercingfang: { label: 'Piercing Fang', type: 'beam', cost: 24, cooldown: 9, startup: 0.3, recovery: 0.3, pose: 'spear',
-                  color: 0xc6ff4a, length: 12, width: 0.9, damage: 10, poison: 3, knock: 5, hint: 'A dart that passes through every foe in line' },
   // Shade, ranged
   kunai:        { label: 'Shadow Kunai', type: 'bolt', cost: 16, cooldown: 4, startup: 0.14, recovery: 0.24, pose: 'fireball',
                   color: 0xd8b0ff, glow: 0x8a3cff, count: 3, spread: 0.1, speed: 32, life: 0.55, size: 0.36, damage: 5, knock: 3, hint: 'Three quick throwing knives' },
@@ -224,14 +203,6 @@ export const SKILLS = {
                   color: 0x9fe8ff, range: 13, radius: 2.0, delay: 0.6, damage: 10, knock: 4, freeze: 1.2, fx: 'ice', hint: 'Ice erupts under a distant foe and freezes them solid' },
   frostray:     { label: 'Frost Ray', type: 'beam', cost: 22, cooldown: 7, startup: 0.26, recovery: 0.3, pose: 'fireball',
                   color: 0x6fd8ff, length: 11, width: 1.0, damage: 8, slow: 3.5, knock: 3, hint: 'A freezing ray that slows everyone in line' },
-  // Volt, mage
-  spark:        { label: 'Spark Bolt', type: 'bolt', cost: 18, cooldown: 5, startup: 0.18, recovery: 0.28, pose: 'storm',
-                  color: 0xfff27a, glow: 0xffe14a, speed: 30, life: 0.6, size: 0.55, damage: 8, stun: 0.7, knock: 2, hint: 'A crackling bolt that stuns' },
-  lightningarc: { label: 'Lightning Arc', type: 'beam', cost: 24, cooldown: 8, startup: 0.26, recovery: 0.3, pose: 'storm',
-                  color: 0xfff6a8, length: 12, width: 1.0, damage: 10, stun: 0.5, knock: 4, hint: 'A bolt of lightning that jumps through everyone in line' },
-  balllightning: { label: 'Ball Lightning', type: 'bolt', cost: 26, cooldown: 10, startup: 0.3, recovery: 0.3, pose: 'fireball',
-                  color: 0xfff27a, glow: 0xb0a0ff, speed: 10, life: 2.2, size: 1.4, damage: 15, stun: 1.0, knock: 8, knockdown: true, hint: 'A slow, huge orb of lightning that floors whoever it touches' },
-
   // Guns and spell tomes picked up from the arena floor. They sit on the ability bar, cost no mana
   // and are used up: `charges` is the ammo or casts a pickup gives. `gun` draws the weapon in hand.
   gun_pistol:  { label: 'Hand Cannon', type: 'bolt', item: true, gun: 'pistol', charges: 12, startup: 0.08, recovery: 0.16, pose: 'aim',
@@ -256,12 +227,14 @@ export const SKILL_IDS = Object.keys(SKILLS);
 // Team play: fighters on one team cannot hurt each other and the last team standing takes the round.
 export const TEAM_COLORS = [0xd23a2a, 0x2f6fe0, 0x3fae4a, 0xe0b030];
 export const TEAM_DEFAULT_NAMES = ['Crimson Legion', 'Azure Order', 'Verdant Clan', 'Golden Host'];
-export const TEAM_COUNTS = [0, 2, 3, 4];
+export const TEAM_COUNTS = [0, 2, 3];
 export function cleanTeamName(s, i) {
   return String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18) || TEAM_DEFAULT_NAMES[i] || `Team ${i + 1}`;
 }
 
 // Colours are linear-ish hex values for MeshStandardMaterial.
+// The roster is the four rigged human fighters. A match holds at most MAX_FIGHTERS (people plus CPUs),
+// one of each, so nobody ever faces a copy of themselves.
 export const ROSTER = [
   { id: 'ember', skin: 0xc68a5e, hair: 0x1a0d08, hairStyle: 'topknot', beard: false, name: 'Ember', title: 'The Pyre Monk', gi: 0xd8641c, trim: 0x2a120a, eyes: 0xffb347,
     special: 'fireball', speed: 1.0, power: 1.0, health: 100, scale: 1.0, accessory: 'topknot', skills: ['meteor', 'flamelance', 'emberspray'], role: 'Mage' },
@@ -269,17 +242,46 @@ export const ROSTER = [
     special: 'frost', speed: 0.98, power: 0.95, health: 104, scale: 1.0, accessory: 'none', skills: ['shards', 'glacier', 'frostray'], role: 'Mage' },
   { id: 'titan', skin: 0x8a5a3c, hair: 0x1a120c, hairStyle: 'bald', beard: true, name: 'Titan', title: 'The Mountain', gi: 0x8b6a3e, trim: 0x2b2116, eyes: 0xffdd77,
     special: 'slam', speed: 0.84, power: 1.2, health: 125, scale: 1.16, accessory: 'pads', skills: ['mountainfist', 'tremor', 'avalanche'], role: 'Warrior' },
-  { id: 'viper', skin: 0xb88a5a, hair: 0x4f9a1c, hairStyle: 'mohawk', beard: false, name: 'Viper', title: 'Fang of the Marsh', gi: 0x3f9b3a, trim: 0x10240f, eyes: 0xc6ff4a,
-    special: 'venom', speed: 1.12, power: 0.9, health: 92, scale: 0.96, accessory: 'none', skills: ['spit', 'fangvolley', 'piercingfang'], role: 'Ranged' },
-  { id: 'volt', skin: 0xdcae86, hair: 0xf0e070, hairStyle: 'spiky', beard: false, name: 'Volt', title: 'Thunder Herald', gi: 0xe0c13a, trim: 0x2e2708, eyes: 0xfff6a8,
-    special: 'storm', speed: 1.04, power: 0.98, health: 98, scale: 1.0, accessory: 'horns', skills: ['spark', 'lightningarc', 'balllightning'], role: 'Mage' },
   { id: 'shade', skin: 0xa87a58, hair: 0x120a18, hairStyle: 'short', beard: false, mask: true, name: 'Shade', title: 'The Unseen', gi: 0x6b3fa8, trim: 0x170c26, eyes: 0xe08bff,
     special: 'shadow', speed: 1.1, power: 0.92, health: 94, scale: 0.98, accessory: 'hood', skills: ['kunai', 'voidbolt', 'phantomlance'], role: 'Ranged' },
-  { id: 'kane', skin: 0x6a4028, hair: 0x0e0808, hairStyle: 'braids', beard: true, name: 'Kane', title: 'Blood Hunter', gi: 0xa8202c, trim: 0x22070a, eyes: 0xff5a4a,
-    special: 'spear', speed: 1.0, power: 1.03, health: 100, scale: 1.02, accessory: 'none', skills: ['bloodrush', 'reaver', 'crimsonwhirl'], role: 'Warrior' },
-  { id: 'onyx', skin: 0x4a3428, hair: 0x0a0a0c, hairStyle: 'bald', beard: false, name: 'Onyx', title: 'Iron Revenant', gi: 0x3a3d44, trim: 0x0b0c0e, eyes: 0xd0e4ff,
-    special: 'ironwill', speed: 0.92, power: 1.1, health: 115, scale: 1.08, accessory: 'horns', skills: ['shatter', 'guardcrush', 'cyclone'], role: 'Warrior' },
 ];
+
+export const MAX_FIGHTERS = ROSTER.length; // 4
+
+// Turns each slot's pick (a roster index, -1 = random) into a roster index with no fighter used twice.
+// Fixed picks keep their fighter in slot order (a later duplicate becomes random); random slots get
+// what is left, shuffled. `reserved` are fighters already taken elsewhere in the match.
+export function assignFighters(picks, reserved = []) {
+  const used = new Set(reserved);
+  const out = picks.map((f) => {
+    if (Number.isInteger(f) && f >= 0 && f < ROSTER.length && !used.has(f)) { used.add(f); return f; }
+    return -1;
+  });
+  const free = [...ROSTER.keys()].filter((i) => !used.has(i));
+  for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
+  // more slots than fighters can only happen with bad input; wrap rather than crash
+  let k = 0;
+  return out.map((f) => (f >= 0 ? f : free.length ? free[k++ % free.length] : k++ % ROSTER.length));
+}
+
+// Steps a pick (-1 = random) by d through the roster, skipping fighters in `taken`.
+export function stepFighter(cur, d, taken = new Set()) {
+  const n = ROSTER.length;
+  let f = cur;
+  for (let k = 0; k <= n; k++) {
+    f = ((f + 1 + d + n + 1) % (n + 1)) - 1;
+    if (f < 0 || !taken.has(f)) return f;
+  }
+  return -1;
+}
+
+// Saved picks from before the roster was cut to four used indexes into this old list of eight.
+const LEGACY_ROSTER = ['ember', 'frost', 'titan', 'viper', 'volt', 'shade', 'kane', 'onyx'];
+export function legacyFighter(i) {
+  if (!Number.isInteger(i) || i < 0) return -1;
+  return ROSTER.findIndex((d) => d.id === LEGACY_ROSTER[i]);
+}
+export const ROSTER_VERSION = 2;
 
 export const ACTIONS = ['up', 'down', 'left', 'right', 'punch', 'kick', 'block', 'special', 'jump', 'dash', 'skill1', 'skill2', 'skill3',
   'use', 'cycle', 'slot1', 'slot2', 'slot3', 'slot4', 'taunt', 'comms'];

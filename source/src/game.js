@@ -1,6 +1,6 @@
 // Game orchestration: renderer, fixed-step simulation, rounds and match flow.
 import * as THREE from 'three';
-import { SIM_DT, ROSTER, PLAYER_COLORS, TEAM_COLORS, POWERUPS, WEAPONS, COMBAT, HILL, ARENAS, cleanTeamName, modeRules, pickArena } from './config.js';
+import { SIM_DT, ROSTER, PLAYER_COLORS, TEAM_COLORS, POWERUPS, WEAPONS, COMBAT, HILL, ARENAS, MAX_FIGHTERS, cleanTeamName, modeRules, pickArena, assignFighters } from './config.js';
 import { events } from './events.js';
 import { Arena } from './arena.js';
 import { Badlands } from './battleground.js';
@@ -249,7 +249,7 @@ export class Game {
     this.rig.follow = null;
     // the first demo is the coliseum (already built); later ones tour the other arenas
     this.applyRules({ mode: 'cpu', map: this.demos++ ? 'random' : 'coliseum' });
-    const ids = [...ROSTER.keys()].sort(() => Math.random() - 0.5).slice(0, 6);
+    const ids = assignFighters(Array(MAX_FIGHTERS).fill(-1));
     this.fighters = ids.map((i, k) => new Fighter(ROSTER[i], k, new AIController('normal'), randomLook()));
     for (const f of this.fighters) this.scene.add(f.model.root);
     this.setup = { winsNeeded: 99, suddenDeath: 50 };
@@ -266,8 +266,11 @@ export class Game {
     this.keyboard.setGameKeys(bindings);
     this.keyboard.captureGameKeys = true;
     this.applyRules(setup);
+    // at most four fighters, one of each: random slots get a fighter nobody else holds
+    if (setup.slots.length > MAX_FIGHTERS) setup.slots = setup.slots.slice(0, MAX_FIGHTERS);
+    const picks = assignFighters(setup.slots.map((s) => s.fighter));
     this.fighters = setup.slots.map((s, i) => {
-      const index = s.fighter < 0 ? Math.floor(Math.random() * ROSTER.length) : s.fighter;
+      const index = picks[i];
       const ctrl = s.control === 'cpu' ? new AIController(setup.difficulty)
         : s.control === 'dummy' ? new DummyController()
         : new HumanController(this.keyboard, bindings[s.control], s.control);

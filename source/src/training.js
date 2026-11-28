@@ -3,13 +3,14 @@
 // Both run as a local match in the 'practice' mode: you and the dummy, neither can be knocked out.
 // Every prompt is written with prompts.js, so it shows keys, gamepad buttons or touch buttons.
 import * as THREE from 'three';
-import { ROSTER, SKILLS, SPECIALS, POWERUPS } from './config.js';
+import { ROSTER, SKILLS, SPECIALS, POWERUPS, stepFighter } from './config.js';
 import { DUMMY_MODES } from './ai.js';
 import { prompts } from './prompts.js';
-import { saveSetup } from './ui.js';
+import { saveSetup, dedupeSlots } from './ui.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const DUMMY_FIGHTER = Math.max(0, ROSTER.findIndex((d) => d.id === 'onyx'));
+// the dummy is Titan, a big target; when you train as Titan it is one of the others (each fighter is in a match once)
+const DUMMY_FIGHTER = Math.max(0, ROSTER.findIndex((d) => d.id === 'titan'));
 const DUMMY_HP = 300;
 const DUMMY_LABEL = { idle: 'Stands still', block: 'Blocks', attack: 'Fights back' };
 // gear the practice room lays out when asked, two pads at a time
@@ -303,12 +304,13 @@ export class Training {
     el.innerHTML = `<span class="lbl">Your fighter</span><span class="val"><i>‹</i>${def ? esc(def.name) : 'Random'}<i>›</i></span>`;
     this.menus.screens.training.querySelector('.tr-desc').textContent = def
       ? `${def.title} · ${def.role} · ${[SPECIALS[def.special].label, ...def.skills.map((id) => SKILLS[id].label)].join(' · ')}`
-      : 'Any of the eight, picked when the lesson starts.';
+      : 'Any of the four, picked when the lesson starts.';
   }
 
   changeFighter(d) {
-    const s = this.menus.setup.slots[0], n = ROSTER.length;
-    s.fighter = ((s.fighter + 1 + d + n + 1) % (n + 1)) - 1; // -1 = random
+    const s = this.menus.setup.slots[0];
+    s.fighter = stepFighter(s.fighter, d); // -1 = random
+    dedupeSlots(this.menus.setup.slots);
     saveSetup(this.menus.setup);
     this.renderMenu();
   }

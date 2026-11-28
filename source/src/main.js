@@ -98,6 +98,7 @@ function boot() {
     onFavourite: (f) => { session.settings.fighter = f; saveOnlineSettings(session.settings); },
   });
   menus.select = new CharacterSelect({ menus });
+  menus.select.onPick = (id) => audio.pickVoice(id); // the fighter's tag phrase when you lock them in
   game.coveredBy = () => menus.active;
   menus.account = account;
   accountUi = new AccountMenus({ menus, account });

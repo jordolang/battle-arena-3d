@@ -133,6 +133,7 @@ export class CharacterSelect {
     if (!o) return;
     this.opts = null;
     this.preview(null);
+    if (confirmed && this.fighter >= 0) this.onPick?.(ROSTER[this.fighter]?.id);
     if (confirmed) o.onConfirm?.(this.fighter);
     if (o.back) this.menus.show(o.back);
     o.onClose?.(this.fighter, confirmed);

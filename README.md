@@ -1,6 +1,6 @@
 # Battle Arena 3D
 
-An open-field, Mortal Kombat style last-one-standing brawler in Three.js for 2 to 8 fighters, made for
+An open-field, Mortal Kombat style last-one-standing brawler in Three.js for 2 to 4 fighters (Ember, Frost, Titan and Shade, each once per match), made for
 José Madrid Salsa fundraisers: fight the CPU, jump into a 30-second online queue, or run a team tournament
 between fundraising groups with an admin, spectators and live chat.
 

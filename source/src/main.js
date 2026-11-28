@@ -2,7 +2,7 @@
 import { Keyboard, loadBindings, devices } from './input.js';
 import { Gamepads } from './gamepad.js';
 import { TouchControls, isTouchDevice } from './touch.js';
-import { ROSTER, TEAM_DEFAULT_NAMES, keyLabel } from './config.js';
+import { ROSTER, TEAM_DEFAULT_NAMES, MAX_FIGHTERS, keyLabel } from './config.js';
 import { Game } from './game.js';
 import { Menus } from './ui.js';
 import { events } from './events.js';
@@ -372,8 +372,8 @@ function boot() {
   // test and debugging hooks
   window.__arena = { game, menus, events, bindings, session, audio, training, arcade, pads, touch, devices, keyboard, account, wardrobe, progression, friends, comms };
   if (params.has('autotest')) {
-    // ?autotest=8 runs an all-CPU match; &mode=tournament&teams=2 tries the Badlands with friendly fire and revives
-    const n = Math.max(2, Math.min(8, +params.get('autotest') || 8));
+    // ?autotest=4 runs an all-CPU match; &mode=tournament&teams=2 tries the Badlands with friendly fire and revives
+    const n = Math.max(2, Math.min(MAX_FIGHTERS, +params.get('autotest') || MAX_FIGHTERS));
     const tc = Math.max(0, Math.min(4, +params.get('teams') || 0));
     menus.cb.onStart({
       mode: params.get('mode') || 'cpu', map: params.get('map') || undefined, winsNeeded: +params.get('wins') || 1, difficulty: 'normal', suddenDeath: +params.get('sd') || 30,

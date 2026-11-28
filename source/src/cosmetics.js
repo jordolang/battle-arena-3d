@@ -4,7 +4,7 @@
 //
 // The wardrobe lives in this browser (localStorage) for now. Player profiles can take it over later
 // through `wardrobe.connectProfile(adapter)`, see the bottom of this file.
-import { ROSTER } from './config.js';
+import { ROSTER, ROSTER_VERSION, legacyFighter } from './config.js';
 
 export const SLOTS = ['top', 'legs', 'feet', 'hands', 'head', 'back', 'outfit', 'victory'];
 export const SLOT_LABELS = { top: 'Tops', legs: 'Pants', feet: 'Shoes', hands: 'Gloves', head: 'Headgear', back: 'Back', outfit: 'Colours', victory: 'Victory' };
@@ -214,7 +214,7 @@ const STAT_KEYS = ['matches', 'wins', 'rounds', 'kos'];
 const STAT_LABELS = { matches: ['Finish', 'match', 'matches'], wins: ['Win', 'match', 'matches'], rounds: ['Win', 'round', 'rounds'], kos: ['Knock out', 'fighter', 'fighters'] };
 
 function blank() {
-  return { stats: { matches: 0, wins: 0, rounds: 0, kos: 0 }, looks: {}, favourite: -1, seen: [] };
+  return { stats: { matches: 0, wins: 0, rounds: 0, kos: 0 }, looks: {}, favourite: -1, seen: [], rosterV: ROSTER_VERSION };
 }
 
 class Wardrobe {
@@ -236,7 +236,9 @@ class Wardrobe {
       const d = blank();
       for (const k of STAT_KEYS) d.stats[k] = Math.max(0, Math.floor(+s.stats?.[k] || 0));
       for (const def of ROSTER) if (s.looks?.[def.id]) d.looks[def.id] = sanitizeLook(s.looks[def.id]);
-      d.favourite = Number.isInteger(s.favourite) && s.favourite >= -1 && s.favourite < ROSTER.length ? s.favourite : -1;
+      // saves from the eight-fighter roster point at old indexes
+      const fav = s.rosterV === ROSTER_VERSION ? s.favourite : legacyFighter(s.favourite);
+      d.favourite = Number.isInteger(fav) && fav >= -1 && fav < ROSTER.length ? fav : -1;
       d.seen = Array.isArray(s.seen) ? s.seen.filter((x) => typeof x === 'string') : [];
       this.data = d;
     } catch { /* storage unavailable or damaged: start fresh */ }

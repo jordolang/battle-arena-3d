@@ -111,9 +111,10 @@ export class CharacterSelect {
   }
 
   // opts: { context, fighter, wardrobe (show cosmetics), random (offer the random card), confirm (button text),
+  //         taken (Map of roster index -> who holds it: each fighter is in a match once, so those can be looked at but not picked),
   //         note (shown instead of the wardrobe), onChange() after the wardrobe changes, onConfirm(index), onClose(index, confirmed), back (screen to return to) }
   open(opts) {
-    this.opts = { wardrobe: true, random: true, ...opts };
+    this.opts = { wardrobe: true, random: true, ...opts, taken: opts.taken instanceof Map ? opts.taken : new Map() };
     this.ensureRenderer();
     const start = Number.isInteger(opts.fighter) ? opts.fighter : 0;
     this.fighter = start < 0 && !this.opts.random ? 0 : start;
@@ -150,7 +151,10 @@ export class CharacterSelect {
         this.q('.cs-items .nav, .cs-body-opts .nav')?.focus();
         break;
       case 'cs-item': this.equip(el.dataset.slot, el.dataset.id, el); break;
-      case 'cs-confirm': this.close(true); break;
+      case 'cs-confirm':
+        if (this.isTaken) { this.flash(`${ROSTER[this.fighter].name} is already in this match. Each fighter fights once.`); break; }
+        this.close(true);
+        break;
       case 'cs-cancel': this.close(false); break;
       case 'cs-reset':
         if (this.fighter >= 0) { wardrobe.setLook(this.fighter, DEFAULT_LOOK); this.opts?.onChange?.(); this.updateModel(); this.refreshPortrait(this.fighter); this.flash('Back to their original look.'); }
@@ -176,6 +180,8 @@ export class CharacterSelect {
     this.renderWardrobe();
     this.cameraFor(slot);
   }
+
+  get isTaken() { return this.fighter >= 0 && !!this.opts?.taken?.has(this.fighter); }
 
   get look() { return this.fighter >= 0 ? wardrobe.lookFor(this.fighter) : { ...DEFAULT_LOOK }; }
 
@@ -216,11 +222,12 @@ export class CharacterSelect {
 
   // ------------------------------------------------------------- DOM
   renderRoster() {
-    const cards = ROSTER.map((def, i) => `<button class="nav cs-card" data-act="cs-pick" data-i="${i}" style="--fc:${hex(def.eyes)}">
+    const taken = this.opts.taken;
+    const cards = ROSTER.map((def, i) => `<button class="nav cs-card${taken.has(i) ? ' taken' : ''}" data-act="cs-pick" data-i="${i}" style="--fc:${hex(def.eyes)}">
         <img class="cs-portrait" alt="" data-i="${i}">
-        <span class="cs-cname">${esc(def.name)}</span><span class="cs-role">${esc(def.role || '')}</span>${this.levelBadge(def)}</button>`);
+        <span class="cs-cname">${esc(def.name)}</span><span class="cs-role">${taken.has(i) ? `Taken · ${esc(taken.get(i))}` : esc(def.role || '')}</span>${this.levelBadge(def)}</button>`);
     if (this.opts.random) cards.push(`<button class="nav cs-card random" data-act="cs-pick" data-i="-1" style="--fc:#a3968a">
-        <span class="cs-portrait q">?</span><span class="cs-cname">Random</span><span class="cs-role">Any of the eight</span></button>`);
+        <span class="cs-portrait q">?</span><span class="cs-cname">Random</span><span class="cs-role">${taken.size ? 'Any free fighter' : 'Any fighter'}</span></button>`);
     this.q('.cs-roster').innerHTML = cards.join('');
     ROSTER.forEach((_, i) => this.refreshPortrait(i));
     const st = wardrobe.stats;
@@ -242,7 +249,7 @@ export class CharacterSelect {
     this.q('.cs-title').textContent = def ? def.title : 'A different fighter every match';
     this.q('.cs-stage').style.setProperty('--fc', def ? hex(def.eyes) : '#a3968a');
     if (!def) {
-      el.innerHTML = `<p class="cs-blurb">Leave it to fate: you get one of the eight at random when the fight starts${this.opts.wardrobe ? ', wearing the look you saved for them' : ''}.</p>`;
+      el.innerHTML = `<p class="cs-blurb">Leave it to fate: you get one of the fighters nobody else took, at random, when the fight starts${this.opts.wardrobe ? ', wearing the look you saved for them' : ''}.</p>`;
       return;
     }
     const bars = STATS.map(({ k, label, range: [lo, hi] }) => {
@@ -347,8 +354,9 @@ export class CharacterSelect {
     const o = this.opts;
     if (!o) return;
     const def = ROSTER[this.fighter];
-    const label = o.confirm ? o.confirm(def) : def ? `Fight as ${def.name}` : 'Fight as a random fighter';
-    this.q('.cs-actions').innerHTML = `<button class="nav big primary" data-act="cs-confirm">${esc(label)}</button>
+    const taken = this.isTaken;
+    const label = taken ? `${def.name} is taken (${o.taken.get(this.fighter)})` : o.confirm ? o.confirm(def) : def ? `Fight as ${def.name}` : 'Fight as a random fighter';
+    this.q('.cs-actions').innerHTML = `<button class="nav big primary${taken ? ' off' : ''}" data-act="cs-confirm" aria-disabled="${taken}">${esc(label)}</button>
       ${o.wardrobe && def ? '<button class="nav big" data-act="cs-reset">Reset look</button>' : ''}
       <button class="nav big" data-act="cs-cancel">Back</button><span class="cs-msg" role="status"></span>`;
   }

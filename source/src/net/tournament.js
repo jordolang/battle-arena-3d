@@ -4,7 +4,8 @@
 
 const SETTINGS_KEY = 'battle-arena.tournament.v1';
 
-export const TEAM_SIZES = [1, 2, 3, 4];
+// two teams meet in a fight and a fight holds at most four fighters, so teams are one or two strong
+export const TEAM_SIZES = [1, 2];
 
 // "Lincoln Elem PTA " and "lincoln elem pta" are the same team.
 export function groupKey(s) { return String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' '); }
@@ -12,11 +13,12 @@ export function cleanGroup(s) { return String(s ?? '').replace(/[\u0000-\u001f<>
 export function cleanText(s, max) { return String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, max); }
 
 export function defaultTournament() {
-  return { name: 'José Madrid Salsa Showdown', startsAt: '', prize: '', teamSize: 3, wins: 2, fill: true, code: '', groups: [], registration: 'code' };
+  return { name: 'José Madrid Salsa Showdown', startsAt: '', prize: '', teamSize: 2, wins: 2, fill: true, code: '', groups: [], registration: 'code' };
 }
 export function loadTournamentSettings() {
   let t;
   try { t = { ...defaultTournament(), ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { t = defaultTournament(); }
+  if (!TEAM_SIZES.includes(t.teamSize)) t.teamSize = 2;
   if (!Array.isArray(t.groups)) t.groups = [];
   t.groups = t.groups.filter((g) => g && typeof g.code === 'string' && typeof g.name === 'string');
   return t;

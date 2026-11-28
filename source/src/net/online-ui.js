@@ -162,7 +162,7 @@ export class OnlineMenus {
     const back = key === 't' ? 'tlobby' : 'lobby';
     this.menus.select.open({
       context: key === 't' ? 'Tournament' : s.kind === 'queue' ? 'Online brawl' : 'Online room',
-      fighter: s.settings.fighter,
+      fighter: s.settings.fighter, taken: s.takenFighters(),
       confirm: (def) => (def ? `Fight as ${def.name}` : 'Fight as a random fighter'),
       onConfirm: (f) => { s.settings.fighter = f; },
       onClose: (f, ok) => {
@@ -287,7 +287,7 @@ export class OnlineMenus {
       const who = m ? `<span style="color:${color}">${esc(m.name)}</span>${mine ? '<small>You</small>' : ''}` : '<span>CPU</span>';
       const fname = m ? (def ? esc(def.name) : 'Random') : 'Random';
       const dress = m && def ? lookSummary(m.looks?.[def.id]) : '';
-      const ftitle = (dress ? `<em class="dress">${esc(dress)}</em> · ` : '') + (def ? `${esc(def.title)} · ${esc(moveSummary(def))}` : m ? 'Any of the eight' : 'Fills the empty seat');
+      const ftitle = (dress ? `<em class="dress">${esc(dress)}</em> · ` : '') + (def ? `${esc(def.title)} · ${esc(moveSummary(def))}` : m ? 'Any free fighter' : 'Fills the empty seat');
       const inner = `<span class="fname">${fname}</span><span class="ftitle">${ftitle}</span>`;
       let team = '';
       if (tc) {
@@ -358,7 +358,7 @@ export class OnlineMenus {
       const who = m ? `<span style="color:${ONLINE_COLORS[m.color]}">${esc(m.name)}</span>${rating}${mine ? '<small>You</small>' : ''}` : `<span>${Q.rated ? 'Searching…' : 'CPU'}</span>`;
       const dress = m && def ? lookSummary(m.looks?.[def.id]) : '';
       const empty = Q.rated ? 'A real opponent takes this seat' : 'A CPU takes this seat if nobody joins';
-      const inner = `<span class="fname">${m ? (def ? esc(def.name) : 'Random') : 'Waiting…'}</span><span class="ftitle">${dress ? `<em class="dress">${esc(dress)}</em> · ` : ''}${def ? `${esc(def.title)} · ${esc(moveSummary(def))}` : m ? 'Any of the eight' : empty}</span>`;
+      const inner = `<span class="fname">${m ? (def ? esc(def.name) : 'Random') : 'Waiting…'}</span><span class="ftitle">${dress ? `<em class="dress">${esc(dress)}</em> · ` : ''}${def ? `${esc(def.title)} · ${esc(moveSummary(def))}` : m ? 'Any free fighter' : empty}</span>`;
       // 2v2: the team each seat fights for (people as the host placed them, CPUs fill the short side)
       const t = Q.teams && m ? (m.team || 0) % Q.teams : -1;
       const team = Q.teams ? `<div class="team" style="--tc:${t >= 0 ? hex(QUEUE_TEAM_COLORS[t]) : '#888'}"><span>${t >= 0 ? esc(L.rules.teamNames?.[t] || `Team ${t + 1}`) : 'Auto'}</span></div>` : '';

@@ -115,19 +115,18 @@ export class FriendsMenus {
   // Open a private room from here; the lobby's Invite friends button brings you back.
   async host() {
     if (this.session.connected && this.session.kind === 'room') { this.menus.show('lobby'); return; }
-    if (!this.menus.requireGroup()) return;
     this.menus.show('online');
     await this.online.onAct('net-host');
   }
 
-  // Into a friend's room, through the usual join (which checks the fundraiser code first).
+  // Into a friend's room, through the usual join.
   async join(room, inv = null) {
     if (!room) return;
     if (inv) this.friends.dismiss(inv);
     if (this.session.connected && this.session.lobby?.code === room) { this.menus.show('lobby'); return; }
     // leave whatever is going on here first: a fight against the CPU, the practice room, a replay
     if (this.game.mode === 'match' && !this.game.online) this.menus.cb.onQuit();
-    if (!this.account.ready || !this.menus.requireGroup()) return;
+    if (!this.account.ready) return;
     document.getElementById('net-code').value = room;
     this.menus.show('online');
     await this.online.onAct('net-join');

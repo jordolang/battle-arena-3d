@@ -355,8 +355,7 @@ function boot() {
   document.getElementById('boot').hidden = true;
   // an invite link (?room=CODE) opens the join screen with the code filled in
   const room = cleanCode(params.get('room'));
-  // (players without a fundraising group stay on the title until they enter one; the code waits in the join field)
-  if (room) { document.getElementById('net-code').value = room; if (account.ready && menus.requireGroup()) menus.show('online'); }
+  if (room) { document.getElementById('net-code').value = room; if (account.ready) menus.show('online'); }
   // a tournament link (?t=CODE) opens the tournament screen with the code filled in
   const tcode = cleanCode(params.get('t'));
   if (tcode && !room) { document.getElementById('t-code').value = tcode; menus.show('tourney'); }

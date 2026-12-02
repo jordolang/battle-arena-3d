@@ -163,17 +163,31 @@ export class AccountMenus {
     const p = this.account.profile?.player;
     if (!p) return;
     if (p.teamLocked) {
-      box.innerHTML = `<p class="team-fixed" style="--tc:${esc(p.team?.color || '#ddd')}"><b>${esc(p.team?.name)}</b><br>Your team comes from your account.</p>`;
+      const fixed = document.createElement('p');
+      fixed.className = 'team-fixed';
+      fixed.style.setProperty('--tc', p.team?.color || '#ddd');
+      const name = document.createElement('b');
+      name.textContent = p.team?.name || '';
+      fixed.append(name, document.createElement('br'), 'Your team comes from your account.');
+      box.replaceChildren(fixed);
       return;
     }
     if (!this.teams) { box.innerHTML = '<p class="team-fixed">Loading groups…</p>'; return; }
     const pick = this.teams[this.teamPick] || null;
     const wait = p.teamChangeAvailableAt ? `You can change groups again on ${new Date(p.teamChangeAvailableAt).toLocaleDateString()}.` : '';
     const focused = document.activeElement?.dataset?.opt === 'prof-team';
-    box.innerHTML = `<button class="nav opt row" data-opt="prof-team"><span class="lbl">Group</span><span class="val"><i>‹</i>${esc(pick ? pick.name : 'No group')}<i>›</i></span></button>
-      ${pick?.school ? `<p class="team-school">${esc(pick.school)}</p>` : ''}
-      <button class="nav" data-act="prof-save-team" ${(pick?.id || null) === (p.team?.id || null) ? 'disabled' : ''}>Fight for this group</button>
-      <p class="team-fixed">${this.teams.length ? 'Pick your team. ' : 'No teams are open right now. '}${wait}</p>`;
+    // built from nodes, so names from the account server are only ever text
+    const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+    const opt = el('button', { className: 'nav opt row' },
+      el('span', { className: 'lbl' }, 'Group'),
+      el('span', { className: 'val' }, el('i', {}, '‹'), pick ? pick.name : 'No group', el('i', {}, '›')));
+    opt.dataset.opt = 'prof-team';
+    const save = el('button', { className: 'nav', disabled: (pick?.id || null) === (p.team?.id || null) }, 'Fight for this group');
+    save.dataset.act = 'prof-save-team';
+    box.replaceChildren(opt,
+      ...(pick?.school ? [el('p', { className: 'team-school' }, pick.school)] : []),
+      save,
+      el('p', { className: 'team-fixed' }, `${this.teams.length ? 'Pick your team. ' : 'No teams are open right now. '}${wait}`));
     if (focused) this.focus('profile', '[data-opt=prof-team]');
   }
 

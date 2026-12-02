@@ -241,6 +241,7 @@ export class Menus {
   // Donations happen on the fundraising site's own team page, in a new tab so the game keeps running.
   donate() {
     const url = donateUrl(this.fundraiser?.team);
+    if (!url) return;
     const w = window.open(url, '_blank');
     if (w) { w.opener = null; return; }
     // a blocked pop-up: show the address instead of leaving the game
@@ -251,7 +252,7 @@ export class Menus {
   // true when a fundraising group has been entered; otherwise sends the player back to the field on the title
   requireGroup() {
     if (this.group) return true;
-    this.flagGroup('Type your fundraiser code in the box above first, then press the button again.');
+    this.flagGroup('Type your team name or code in the box above first, then press the button again.');
     return false;
   }
 
@@ -274,7 +275,7 @@ export class Menus {
     const box = document.getElementById('account-box');
     box.querySelector('.acct-msg').textContent = this.account.status === 'checking'
       ? 'Still checking your sign-in. Try again in a moment.'
-      : 'Sign in with your José Madrid Salsa account first, then press the button again.';
+      : 'Sign in first, then press the button again.';
     box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
     box.scrollIntoView({ block: 'center', behavior: 'smooth' });
     box.querySelector('[data-act=acct-signin]')?.focus({ preventScroll: true });
@@ -283,8 +284,7 @@ export class Menus {
 
   runAct(act, el) {
     if (LOGIN_GATED.has(act) && !this.requireAccount()) return;
-    const gated = act === 'net-host' || act === 'net-join' || act === 'net-queue' || act === 't-join-fight' ||
-      (act === 'to-online' && this.active === 'title');
+    const gated = act === 't-join-fight'; // only tournaments need a team
     if (gated && !this.requireGroup()) return;
     if (act.startsWith('cs-')) { this.select?.onAct(act, el); return; }
     switch (act) {

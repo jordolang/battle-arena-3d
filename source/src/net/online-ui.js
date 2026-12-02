@@ -6,7 +6,7 @@ import { lookSummary } from '../cosmetics.js';
 import { shareOnFacebook } from '../share.js';
 import { ONLINE_COLORS, MAX_PLAYERS, QUEUES, cleanCode, isRoomCode, cleanName, saveOnlineSettings } from './session.js';
 import { TEAM_COLORS as QUEUE_TEAM_COLORS, HILL } from '../config.js';
-import { isFundraiserCode, verifyFundraiserCode } from './tournament.js';
+import { } from './tournament.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -194,27 +194,11 @@ export class OnlineMenus {
     saveOnlineSettings(s.settings);
   }
 
-  // Online battles are for enrolled fundraising groups: the José Madrid Salsa site checks the code
-  // typed on the title screen, so a code made in its admin panel works on any device. Resolves to
-  // the group's name, or null after telling the player why not. (The host checks everyone again.)
+  // Online battles are open to everyone. The team name typed on the title screen (optional) goes
+  // with the player so tournaments can group them; nothing is checked with any website.
   async checkFundraiser() {
-    const typed = this.menus.group;
-    this.session.fundraiserCode = typed;
-    if (!isFundraiserCode(typed)) {
-      this.setStatus('');
-      this.menus.flagGroup('Online play needs your group\'s fundraiser code (like JM-7KQ4-X2PD), not its name. Ask your organizer for it.');
-      return null;
-    }
-    this.setStatus('Checking your fundraiser code…');
-    try {
-      const name = await verifyFundraiserCode(typed);
-      if (name) return name;
-      this.setStatus('');
-      this.menus.flagGroup('That fundraiser code is not registered. Check it with your organizer.');
-    } catch {
-      this.setStatus('Could not reach the José Madrid Salsa site to check your fundraiser code. Check your connection and try again.', true);
-    }
-    return null;
+    this.session.fundraiserCode = this.menus.group;
+    return true;
   }
 
   inviteLink() {

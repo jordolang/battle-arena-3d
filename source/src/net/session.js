@@ -17,7 +17,7 @@ import { createTransport, createBeacon, TransportError } from './transport.js';
 import { Predictor } from './predict.js';
 import { EMOTE_IDS, ChatGate, cleanChat } from '../social.js';
 import { cleanTier } from '../fundraiser.js';
-import { teamsOf, seedBracket, nextMatch, recordWinner, champion, roundName, groupKey, cleanGroup, cleanText, findFundraiser, isFundraiserCode, verifyFundraiserCode } from './tournament.js';
+import { teamsOf, seedBracket, nextMatch, recordWinner, champion, roundName, groupKey, cleanGroup, cleanText, findFundraiser, isFundraiserCode } from './tournament.js';
 
 export const PROTOCOL = 12;
 export const MAX_PLAYERS = 8;
@@ -139,19 +139,6 @@ function rgbToHex(c) {
   return '#' + m.slice(1, 4).map((x) => (+x).toString(16).padStart(2, '0')).join('');
 }
 
-// The group a fundraiser code made in the José Madrid Salsa admin panel belongs to, checked with the
-// site. Resolves to { name } or { why } (shown to the player); `notCode` explains text that is no code.
-export async function siteGroup(typed, notCode, tail) {
-  if (!isFundraiserCode(typed)) return { why: notCode };
-  try {
-    const name = await verifyFundraiserCode(typed);
-    if (name) return { name };
-    return { why: `That fundraiser code is not registered. Check it with your organizer.${tail}` };
-  } catch {
-    return { why: `The José Madrid Salsa site could not check your fundraiser code just now. Try again in a moment.${tail}` };
-  }
-}
-
 export class NetSession {
   constructor({ game, menus, keyboard, bindings }) {
     this.game = game;
@@ -270,9 +257,8 @@ export class NetSession {
         if (closed) { this.reject(id, closed); return; }
         // in a tournament your fundraising group is your team; without one you can only watch.
         // When the admin requires fundraiser codes, fighters must bring one: it names their group.
-        // Online battles (rooms and the queue) are for enrolled groups only: the site checks the code.
         const group = cleanGroup(msg.group);
-        const check = !tourney ? siteGroup(msg.fc, 'Online play needs your fundraising group\'s code. Type the code your organizer gave you on the title screen.', '')
+        const check = !tourney ? null
           : msg.role === 'player' && this.lobby.tournament.registration === 'code' ? this.registeredGroup(group) : null;
         if (check) {
           this.pending.add(id);
@@ -349,12 +335,11 @@ export class NetSession {
     if (this.lobby.inMatch) this.game.hud.feed(`<b style="color:${ONLINE_COLORS[color]}">${escHtml(name)}</b> <span>joined and fights next match</span>`);
   }
 
-  // The group a fundraiser code belongs to: the admin's own list first, then the codes made in the
-  // José Madrid Salsa admin panel. Resolves to { name } or { why } (shown to the player).
+  // The group a team code belongs to, from the admin's own list. Resolves to { name } or { why }.
   async registeredGroup(typed) {
     const local = findFundraiser(this.fundraisers, typed);
     if (local) return { name: local.name };
-    return siteGroup(typed, 'This tournament needs your fundraiser code, not the group name. Type the code your organizer gave you on the title screen.', ' Or join to watch.');
+    return { why: isFundraiserCode(typed) ? 'That team code is not on this tournament\'s list. Check it with the admin. Or join to watch.' : 'This tournament needs your team code, not the team name. Type the code the admin gave you on the title screen. Or join to watch.' };
   }
 
   reject(id, reason) {

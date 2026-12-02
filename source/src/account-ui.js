@@ -47,6 +47,11 @@ export class AccountMenus {
     this.teamPick = 0;
     this.boardsReturn = 'title';
     this.box.querySelector('[data-act=acct-guest]').hidden = !account.local;
+    // with no account server the sign-in box and the leaderboards are hidden
+    if (!account.enabled) {
+      this.box.hidden = true;
+      for (const b of document.querySelectorAll('[data-act=to-boards]')) b.hidden = true;
+    }
     account.onChange(() => this.renderBox());
     this.renderBox();
   }
@@ -57,18 +62,18 @@ export class AccountMenus {
     this.box.querySelector('.acct-out').hidden = signedIn || a.status === 'guest';
     this.box.querySelector('.acct-in').hidden = !signedIn;
     this.box.classList.toggle('checking', a.status === 'checking');
-    // the fundraising-group box only matters once you can fight
+    // the team box only matters once you can fight
     const fr = this.menus.screens.title.querySelector('.fundraiser');
     if (fr) fr.hidden = !a.ready;
     const msg = this.box.querySelector('.acct-msg');
     msg.textContent = a.status === 'checking' ? 'Checking your sign-in…'
-      : a.status === 'offline' ? 'Playing offline: josemadrid.net could not be reached, so this session is not being recorded.'
-        : a.status === 'guest' ? 'Guest on a local copy: nothing is recorded.' : a.error;
+      : a.status === 'offline' ? 'Playing offline: the account server could not be reached, so this session is not being recorded.'
+        : a.status === 'guest' && a.enabled ? 'Guest on a local copy: nothing is recorded.' : a.error;
     if (signedIn && a.profile) {
       const p = a.profile.player;
       this.box.querySelector('.acct-handle').textContent = p.handle;
       const team = this.box.querySelector('.acct-team');
-      team.textContent = p.team ? p.team.name : 'No fundraising group yet: pick one in My profile';
+      team.textContent = p.team ? p.team.name : 'No team yet: pick one in My profile';
       team.style.color = p.team?.color || '';
       this.box.querySelector('.acct-stats').textContent =
         `${n(p.stats.wins)} wins · ${n(p.stats.knockouts)} KOs${p.rank ? ` · #${n(p.rank)} all time` : ''}${p.stats.currentStreak > 1 ? ` · ${p.stats.currentStreak} win streak` : ''}`;
@@ -132,7 +137,7 @@ export class AccountMenus {
     const p = prof.player;
     el.querySelector('.prof-name').textContent = p.handle;
     el.querySelector('.prof-sub').textContent = [
-      p.team ? `Fights for ${p.team.name}${p.team.school ? ` (${p.team.school})` : ''}` : 'Not in a fundraising group yet',
+      p.team ? `Fights for ${p.team.name}${p.team.school ? ` (${p.team.school})` : ''}` : 'Not on a team yet',
       p.favouriteFighter ? `Main: ${fighterName(p.favouriteFighter)}` : '',
       p.memberSince ? `Fighting since ${new Date(p.memberSince).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}` : '',
     ].filter(Boolean).join(' · ');
@@ -158,7 +163,7 @@ export class AccountMenus {
     const p = this.account.profile?.player;
     if (!p) return;
     if (p.teamLocked) {
-      box.innerHTML = `<p class="team-fixed" style="--tc:${esc(p.team?.color || '#ddd')}"><b>${esc(p.team?.name)}</b><br>Your group comes from your fundraiser account.</p>`;
+      box.innerHTML = `<p class="team-fixed" style="--tc:${esc(p.team?.color || '#ddd')}"><b>${esc(p.team?.name)}</b><br>Your team comes from your account.</p>`;
       return;
     }
     if (!this.teams) { box.innerHTML = '<p class="team-fixed">Loading groups…</p>'; return; }
@@ -168,7 +173,7 @@ export class AccountMenus {
     box.innerHTML = `<button class="nav opt row" data-opt="prof-team"><span class="lbl">Group</span><span class="val"><i>‹</i>${esc(pick ? pick.name : 'No group')}<i>›</i></span></button>
       ${pick?.school ? `<p class="team-school">${esc(pick.school)}</p>` : ''}
       <button class="nav" data-act="prof-save-team" ${(pick?.id || null) === (p.team?.id || null) ? 'disabled' : ''}>Fight for this group</button>
-      <p class="team-fixed">${this.teams.length ? 'Pick the group you are raising money with. ' : 'No fundraiser battles are running right now. '}${wait}</p>`;
+      <p class="team-fixed">${this.teams.length ? 'Pick your team. ' : 'No teams are open right now. '}${wait}</p>`;
     if (focused) this.focus('profile', '[data-opt=prof-team]');
   }
 
@@ -245,7 +250,7 @@ export class AccountMenus {
     this.menus.show('player');
     try {
       const { player: p, recentMatches } = await this.account.player(handle);
-      el.querySelector('.pl-sub').textContent = [p.team ? `Fights for ${p.team.name}` : 'No fundraising group', p.favouriteFighter ? `Main: ${fighterName(p.favouriteFighter)}` : ''].filter(Boolean).join(' · ');
+      el.querySelector('.pl-sub').textContent = [p.team ? `Fights for ${p.team.name}` : 'No team', p.favouriteFighter ? `Main: ${fighterName(p.favouriteFighter)}` : ''].filter(Boolean).join(' · ');
       el.querySelector('.pl-stats').innerHTML = statTiles(p.stats, p.rank, p.rating, p.rankedGames);
       el.querySelector('tbody').innerHTML = matchRows(recentMatches, 5);
     } catch (err) { el.querySelector('.pl-sub').textContent = err.message; }

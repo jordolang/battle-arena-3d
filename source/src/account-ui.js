@@ -50,7 +50,7 @@ export class AccountMenus {
     // with no account server the sign-in box and the leaderboards are hidden
     if (!account.enabled) {
       this.box.hidden = true;
-      for (const b of document.querySelectorAll('[data-act=to-boards]')) b.hidden = true;
+      for (const b of document.querySelectorAll('[data-act=to-boards], [data-act=to-friends]')) b.hidden = true;
     }
     account.onChange(() => this.renderBox());
     this.renderBox();

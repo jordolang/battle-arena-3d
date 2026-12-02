@@ -25,7 +25,7 @@ body = body.replace(/src="(assets\/[\w.-]+\.(webp|png|jpe?g))"/g, (_, file, ext)
 const fonts = '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Grenze+Gotisch:wght@500&display=swap">';
 // link-preview tags (Facebook, Messenger, texts) only matter on the hosted page, not the Artifact copy
 const og = html.split('<!--OG-START-->')[1].split('<!--OG-END-->')[0].trim();
-const head = `<title>José Madrid Salsa Battle Arena</title>\n${fonts}\n<style>\n${css}\n</style>`;
+const head = `<title>Battle Arena 3D</title>\n${fonts}\n<style>\n${css}\n</style>`;
 // PeerJS (MIT, see vendor/peerjs-LICENSE) is a classic script that defines window.peerjs for src/net/transport.js
 const peerjs = readFileSync(join(root, 'vendor/peerjs.min.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
 const script = `<script>\n${peerjs}\n</script>\n<script type="module">\n${js}\n</script>`;

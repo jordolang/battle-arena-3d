@@ -37,10 +37,10 @@ export function shareLink({ result, room } = {}) {
 export function shareText({ result, room } = {}) {
   if (result) {
     const who = result.team ? `${result.winner} took the crown` : `${result.winner}${result.by && result.by !== 'CPU' ? ` (${result.by})` : ''} won`;
-    return `${who} in ${result.fighters === 8 ? 'an' : 'a'} ${result.fighters}-fighter brawl in José Madrid Salsa Battle Arena. Think you can do better?`;
+    return `${who} in ${result.fighters === 8 ? 'an' : 'a'} ${result.fighters}-fighter brawl in Battle Arena 3D. Think you can do better?`;
   }
-  if (room) return `Join my room in José Madrid Salsa Battle Arena. Room code ${room}.`;
-  return 'Come fight me in José Madrid Salsa Battle Arena, a free 3D brawler you play right in your browser.';
+  if (room) return `Join my room in Battle Arena 3D. Room code ${room}.`;
+  return 'Come fight me in Battle Arena 3D, a free 3D brawler you play right in your browser.';
 }
 
 // Must run straight from the click or key press, or the browser blocks the popup.
@@ -57,7 +57,7 @@ export function shareOnFacebook(opts) {
 export async function shareAnywhere(opts) {
   const url = shareLink(opts), text = shareText(opts);
   if (navigator.share) {
-    try { await navigator.share({ title: 'José Madrid Salsa Battle Arena', text, url }); return ''; } catch (err) {
+    try { await navigator.share({ title: 'Battle Arena 3D', text, url }); return ''; } catch (err) {
       if (err?.name === 'AbortError') return '';
     }
   }
@@ -81,7 +81,7 @@ export async function shareClip(video, opts) {
   const file = typeof File === 'function' ? new File([video.blob], video.name, { type: video.type }) : null;
   if (file && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'José Madrid Salsa Battle Arena', text: `${shareText(opts)} ${shareLink(opts)} ${HASHTAG}` });
+      await navigator.share({ files: [file], title: 'Battle Arena 3D', text: `${shareText(opts)} ${shareLink(opts)} ${HASHTAG}` });
       return '';
     } catch (err) {
       if (err?.name === 'AbortError') return '';

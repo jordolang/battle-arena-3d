@@ -146,7 +146,7 @@ export class TournamentMenus {
       case 't-host': {
         if (this.busy) return true;
         this.prepareName();
-        this.settings.name = cleanText(this.form.title.value, 48) || 'José Madrid Salsa Showdown';
+        this.settings.name = cleanText(this.form.title.value, 48) || 'Battle Arena 3D Showdown';
         this.settings.prize = cleanText(this.form.prize.value, 160);
         this.settings.startsAt = this.form.when.value;
         saveTournamentSettings(this.settings);

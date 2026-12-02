@@ -52,7 +52,7 @@ function boot() {
   let accountUi = null;
   let progressUi = null;
   let friendsUi = null;
-  // every player signs in with a José Madrid Salsa account; their matches go on their profile
+  // every player can sign in when an account server is set; their matches go on their profile
   const account = new Account(params);
   let training = null;
   let arcade = null;
@@ -230,7 +230,7 @@ function boot() {
   const chat = new ChatPanel({ session, keyboard });
   online.tourney = new TournamentMenus({ menus, session, online, chat });
   window.addEventListener('pagehide', () => session.leave(null, true));
-  // friends on the José Madrid Salsa site: who is online, private-room invites
+  // friends on the account server: who is online, private-room invites
   const friends = new Friends({ account, session });
   friendsUi = new FriendsMenus({ menus, friends, account, online, session, game });
   friends.start();

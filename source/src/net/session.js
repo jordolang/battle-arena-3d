@@ -19,7 +19,7 @@ import { EMOTE_IDS, ChatGate, cleanChat } from '../social.js';
 import { cleanTier } from '../fundraiser.js';
 import { teamsOf, seedBracket, nextMatch, recordWinner, champion, roundName, groupKey, cleanGroup, cleanText, findFundraiser, isFundraiserCode } from './tournament.js';
 
-export const PROTOCOL = 12;
+export const PROTOCOL = 13; // 13: no fundraiser-code check on join
 export const MAX_PLAYERS = 8;
 export const MAX_TOURNAMENT = 32;  // fighters and spectators in one tournament room
 export const QUEUE_SECONDS = 30;
@@ -161,7 +161,7 @@ export class NetSession {
     this.unhook = [];
     this.chat = [];
     this.beacon = null;
-    // who you are on the José Madrid Salsa site, shown in ranked lobbies: { handle, rating }. main.js fills it in.
+    // who you are on the account server, shown in ranked lobbies: { handle, rating }. main.js fills it in.
     this.identity = () => ({});
     // ?predict=0 turns off client-side prediction (for comparing, or if it ever misbehaves)
     this.noPredict = new URLSearchParams(location.search).get('predict') === '0';

@@ -78,7 +78,7 @@ export class Menus {
       this.updateTeamLabels();
     });
     // players must belong to a fundraising group: its code is asked for on the title screen and kept in
-    // this browser. Online battles check it with the José Madrid Salsa site (see OnlineMenus.checkFundraiser);
+    // this browser. Online battles check it with the account server (see OnlineMenus.checkFundraiser);
     // tournaments check it on the admin's side
     this.groupEl = document.getElementById('fr-group');
     this.groupErr = this.screens.title.querySelector('.fr-error');
@@ -90,7 +90,7 @@ export class Menus {
       clearTimeout(this.teamTimer);
       this.teamTimer = setTimeout(() => this.refreshTeam(), 500);
     });
-    // the group's fundraiser on the José Madrid Salsa site: goal progress, the donate link and its reward
+    // the group's fundraiser on the account server: goal progress, the donate link and its reward
     this.teamEl = this.screens.title.querySelector('.fr-team');
     this.fundraiser = null;
     this.refreshTeam();
@@ -225,7 +225,7 @@ export class Menus {
         tier === 2 ? 'Your group reached its goal!' : '',
       ].filter(Boolean).join(' ');
     } else if (typed && found) {
-      reward.textContent = 'We could not find that group on the José Madrid Salsa fundraising site this month, so goal rewards are off. You can still find it and donate there.';
+      reward.textContent = 'Team goal rewards are off in this version of the game.';
     } else if (typed) {
       reward.textContent = 'The fundraising site could not be reached just now, so your group\'s goal is not shown.';
     } else {
@@ -234,7 +234,7 @@ export class Menus {
     const label = team ? `Donate to ${team.name}` : typed && found ? 'Find your group' : 'Support a fundraiser';
     for (const b of document.querySelectorAll('.fr-donate')) {
       b.textContent = b.closest('.share-row') && !team ? 'Support a fundraiser' : label;
-      b.title = team ? `Opens ${team.name}'s page on the José Madrid Salsa fundraising site` : 'Opens the José Madrid Salsa fundraising site';
+      b.title = team ? `Opens ${team.name}'s page` : '';
     }
   }
 

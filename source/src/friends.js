@@ -1,4 +1,4 @@
-// Friends: the players you added on the José Madrid Salsa site, who of them is online, and
+// Friends: the players you added on the account server, who of them is online, and
 // invites into private rooms. The game has no server of its own, so while it is open it checks
 // in with the website about every 30 seconds (and at once when you enter or leave a private
 // room); each check-in says which room you are in and brings back the whole friends list.

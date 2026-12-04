@@ -20,12 +20,12 @@ module.exports = (req, res) => {
   const origin = `https://${host}`;
   const game = `${origin}/${room.length === 5 ? `?room=${room}` : ''}`;
 
-  let ogTitle = 'José Madrid Salsa Battle Arena';
+  let ogTitle = 'Battle Arena 3D';
   let desc = 'Eight warriors, one blood-moon coliseum. Fight the CPU or your friends free in your browser. Last one standing wins.';
   if (winner) {
     const who = team ? winner : `${winner}${by && by !== 'CPU' ? ` (${by})` : ''}`;
     ogTitle = `${who} ${team ? 'took the crown' : 'won'} in ${n ? `${n === 8 ? 'an' : 'a'} ${n}-fighter` : 'a'} brawl`;
-    desc = `${title ? `${title}. ` : ''}Think you can do better? Play José Madrid Salsa Battle Arena free in your browser.`;
+    desc = `${title ? `${title}. ` : ''}Think you can do better? Play Battle Arena 3D free in your browser.`;
   }
   if (room.length === 5) desc = `Join the fight in room ${room}. ${desc}`;
 
@@ -37,14 +37,14 @@ module.exports = (req, res) => {
 <title>${esc(ogTitle)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="José Madrid Salsa Battle Arena">
+<meta property="og:site_name" content="Battle Arena 3D">
 <meta property="og:title" content="${esc(ogTitle)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(origin + req.url)}">
 <meta property="og:image" content="${esc(origin)}/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="José Madrid Salsa Battle Arena crest over a fight in the coliseum">
+<meta property="og:image:alt" content="A fight in the Battle Arena 3D coliseum">
 <meta name="twitter:card" content="summary_large_image">
 <style>body{background:#120c0a;color:#efe4d2;font:18px system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0}a{color:#ffc861}</style>
 </head>

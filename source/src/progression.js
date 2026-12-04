@@ -2,7 +2,7 @@
 //
 // Every match you play (not training) earns XP. The same XP levels up the fighter you played and
 // fills the season pass. Challenges add bonus XP on top. A season is a calendar month, the same
-// period the José Madrid Salsa fundraisers run on; when your fundraising group passes 25/50/75/100%
+// period the old fundraisers ran on; when your fundraising group passes 25/50/75/100%
 // of its goal this month, everyone in it earns season XP faster and unlocks the group rewards.
 //
 // Everything a pass tier or a group milestone gives is an existing cosmetic, granted outright

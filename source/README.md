@@ -30,54 +30,16 @@ Power-ups, backstabs, parries and (in tournaments) friendly fire and revives mak
   shrink it with `npx @gltf-transform/cli optimize in.glb models/<id>.glb --texture-size 1024 --texture-compress webp
   --compress meshopt`, then add its id to `REAL_MODEL_IDS`.
 
-## José Madrid Salsa accounts, profiles and leaderboards
-- **Everyone signs in.** The title screen asks players to sign in with their José Madrid Salsa account before they can
-  fight in any mode. **Sign in to play** goes to `https://www.josemadrid.net/battle-arena/connect`, where they sign in
-  (or make a free account) and press **Play as …**; the website sends them straight back to the game, invite and
-  tournament links included. The game keeps a sign-in token in the browser for 90 days; **Sign out** on the profile
-  screen ends it.
-- **Profile** (title screen, **My profile**): the fighter name shown on the boards and online (players can rename
-  themselves), their fundraising group, wins, losses, win rate, knockouts, rounds won, damage, win streaks, all-time
-  rank, favourite fighter and recent matches. A player whose account already belongs to a group (a claimed
-  fundraiser character, or the fundraiser they run) is in that group automatically; anyone else picks a group from the
-  fundraisers running now, and can switch once a week.
-- **Leaderboards** (title screen): fighters or fundraising groups, this week, this month or all time, over every match,
-  versus players only, or one mode. Ranked by wins, then knockouts. Choose a fighter to see their profile.
-- **What gets recorded**: every match a signed-in player fights in (versus CPU, online, tournament) is opened on the
-  website when its first round starts and closed with that player's own result when it ends. The website refuses
-  results a match cannot produce (too fast, too many knockouts or too much damage). Spectating records nothing.
-- **Offline**: if the website cannot be reached a signed-in player keeps playing, but nothing is recorded.
-- **Testing**: `?account-api=URL` points the game at another copy of the website. On a local copy (localhost or a
-  file) **Play as a guest** skips sign-in, and `?autotest` plays as a guest. The website only hands sign-in tokens to
-  the published game (`https://battle-arena-3d-mauve.vercel.app`); other addresses are added on the website with
-  `ARENA_GAME_ORIGINS`.
-
-## José Madrid Salsa fundraiser
-- The title screen shows the José Madrid Salsa Battle Arena logo (`assets/jose-madrid-battle-arena-logo.webp`,
-  a revamp of the official José Madrid Salsa badge; the build inlines it into the single file).
-- Players must be enrolled in a José Madrid Salsa fundraising group. The title screen asks for the group's fundraiser
-  code, and Fight online and fighting in a tournament stay locked until it is filled in (Fight versus the CPU and watching a tournament
-  do not need one). Admins make codes on the website at **Admin → Fundraisers → Battle Arena → Game codes**, so a code
-  works on any device.
-- **Online battles** (the queue and invite rooms) need a code the website confirms: the game checks it with
-  `POST https://www.josemadrid.net/api/arena/game-codes/verify` before queueing, and the host checks every player who
-  joins again, so a group name or a revoked code can't get in.
-- In tournaments the group is the team: everyone who typed the same group (case and spacing don't matter) fights together.
-- **Donate to your team**: under the group field the title screen shows the group's fundraiser from the José Madrid
-  Salsa fundraising site: how much it has raised toward its goal and a **Donate to (group)** button that opens the
-  group's own page (`https://fundraising.josemadrid.net/fundraise/<slug>`) in a new tab, where the site takes the
-  donation. The game never handles payments. The group is matched by its name, its school or its page name; a fundraiser
-  code is first turned into its group's name. A group that isn't found gets **Find your group** (the site's group list).
-  The results screen has the same button.
-- **Goal rewards (cosmetic only)**: a group that has raised half its goal unlocks the **Silver Laurel** (a silver laurel
-  wreath and a silver ring round the fighter's floor marker); at the full goal, the **Golden Crown** (a golden crown,
-  a gold ring and gold-glinting trim). The player's fighter wears it versus the CPU, online and in tournaments, and
-  its name tag gets a ❦ or ♛. Rewards change nothing about how a fighter plays.
-- Where the numbers come from: `api/fundraisers.js` (a Vercel function next to `api/share.js`) reads this month's team
-  standings from the fundraising site's public arena snapshot (`/api/fundraiser/arena/<YYYY-MM>/state`, the same data its
-  spectator arena shows) and passes on each team's name, page, goal and amount raised, cached for a minute. The hosted game
-  asks it at `/api/fundraisers`; the single-file copy asks the hosted one. `?fundraisers-api=URL` points at another
-  copy for testing, and the `FUNDRAISING_SITE_URL` environment variable moves the function to another fundraising site.
+## Runs on its own
+- The game needs no other website. Everyone plays as a guest: fighter levels, the season pass and the locker room
+  are saved in the browser, and online rooms, the queue and tournaments link players directly through PeerJS.
+- **Accounts are off.** The account code (`src/account.js`, `src/account-ui.js`, `src/friends*.js`) is kept so sign-in,
+  profiles, friends and leaderboards can come back on the game's own server later (for example for the iOS and Android
+  apps). With no account server (`DEFAULT_API` is empty) the sign-in box, Friends and Leaderboards are hidden.
+  `?account-api=URL` points a test copy at a server that speaks the same API.
+- **Teams:** the title screen's *Your team* box is optional. In tournaments players with the same team name fight
+  together; when the admin hands out team codes (`registration: 'code'`), the host's own list is the only one checked.
+- Team goal rewards (Silver Laurel, Golden Crown) stay locked: there is no fundraising site to read goals from.
 
 ## Training
 - The tutorial shows one lesson at a time in a panel on the left and moves on when you have done it (Tab skips a lesson).
@@ -96,7 +58,7 @@ Power-ups, backstabs, parries and (in tournaments) friendly fire and revives mak
   - **2v2**: two teams of two (Red and Blue); people are split across the teams as they join, CPUs fill the short side.
   - **Ranked 1v1**: exactly two people and no CPUs. The host waits as long as it takes; once an opponent arrives the
     fight starts after 5 seconds. Best of three, no power-ups. Leaving (or losing the connection) mid-match forfeits.
-    The lobby shows each player's site rating; the rating itself lives on the José Madrid Salsa site.
+    The lobby shows each player's rating when an account server is set up (see Runs on its own).
 - The queue: the first person to queue opens a battle and a 30-second countdown;
   everyone who queues before it ends lands in the same battle (up to 8; it starts early when full). CPU fighters fill
   a battle up to 4. While waiting you pick your fighter and can copy an invite link (`?room=CODE`) for friends.
@@ -124,7 +86,7 @@ Power-ups, backstabs, parries and (in tournaments) friendly fire and revives mak
   friend by their fighter name; once they accept you see who is online and who is in which private room. **Join**
   takes you into a friend's room; **Invite** (while you are in a room) pops up a card on their screen with a Join
   button. Invites last 10 minutes.
-- The friends list lives on the José Madrid Salsa site (`/api/arena/friends`, `/friends/presence`,
+- The friends list lives on the account server (`/api/arena/friends`, `/friends/presence`,
   `/friends/invites`). While the game is open it checks in every 30 seconds and at once when you enter or leave a
   private room (`friends.js`); room codes are only ever shown to accepted friends.
 
@@ -144,10 +106,8 @@ Power-ups, backstabs, parries and (in tournaments) friendly fire and revives mak
   **Open tournament room**, wait for the teams, **Draw the bracket**, then **Start** each match.
 - **Fundraiser codes**: by default (**Who can fight: Fundraiser code**) only players who type a fundraiser code on the
   title screen can fight, and they join the team of the group the code belongs to; anyone can still watch. Codes come
-  from two places: the José Madrid Salsa admin panel (website or desktop app), which the host checks with
-  `POST https://www.josemadrid.net/api/arena/game-codes/verify`, or the **Fundraiser codes** list on the admin card
-  (type a group name, **Make code**; saved only in that browser and good for that tournament only). Set **Who can fight** to **Any group name** to skip
-  codes. `?codes-api=URL` points the check at another server for testing.
+  from the **Fundraiser codes** list on the admin card (type a group name, **Make code**; saved only in that browser and
+  good for that tournament only). Set **Who can fight** to **Any group name** to skip codes.
 - **Teams**: enter your fundraiser code (or, if the admin made none, your group's name) on the title screen, open
   Tournament, type the tournament code and press **Fight for my group**. Pick your fighter in the lobby.
 - **Viewers**: type the code and press **Watch**. While watching, the arrow keys pick which fighter the camera follows

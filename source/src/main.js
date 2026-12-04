@@ -52,7 +52,7 @@ function boot() {
   let accountUi = null;
   let progressUi = null;
   let friendsUi = null;
-  // every player signs in with a José Madrid Salsa account; their matches go on their profile
+  // every player can sign in when an account server is set; their matches go on their profile
   const account = new Account(params);
   let training = null;
   let arcade = null;
@@ -230,7 +230,7 @@ function boot() {
   const chat = new ChatPanel({ session, keyboard });
   online.tourney = new TournamentMenus({ menus, session, online, chat });
   window.addEventListener('pagehide', () => session.leave(null, true));
-  // friends on the José Madrid Salsa site: who is online, private-room invites
+  // friends on the account server: who is online, private-room invites
   const friends = new Friends({ account, session });
   friendsUi = new FriendsMenus({ menus, friends, account, online, session, game });
   friends.start();
@@ -355,8 +355,7 @@ function boot() {
   document.getElementById('boot').hidden = true;
   // an invite link (?room=CODE) opens the join screen with the code filled in
   const room = cleanCode(params.get('room'));
-  // (players without a fundraising group stay on the title until they enter one; the code waits in the join field)
-  if (room) { document.getElementById('net-code').value = room; if (account.ready && menus.requireGroup()) menus.show('online'); }
+  if (room) { document.getElementById('net-code').value = room; if (account.ready) menus.show('online'); }
   // a tournament link (?t=CODE) opens the tournament screen with the code filled in
   const tcode = cleanCode(params.get('t'));
   if (tcode && !room) { document.getElementById('t-code').value = tcode; menus.show('tourney'); }

@@ -1,5 +1,6 @@
-// José Madrid Salsa accounts: every player signs in before they can fight, and the game reports
-// each match to the website, which keeps their profile and the leaderboards.
+// Player accounts (optional). The game runs on its own: with no account server configured every
+// player is a guest and progress stays in this browser. Point it at an account server with
+// ?account-api=URL (or set DEFAULT_API) to turn sign-in, profiles and leaderboards back on.
 //
 // Sign-in: the game sends the browser to the website's /battle-arena/connect page with a
 // random `state`; once signed in there the website sends it back here with a token in the URL
@@ -9,7 +10,7 @@
 const TOKEN_KEY = 'battle-arena.account.v1';
 const STATE_KEY = 'battle-arena.account-state.v1';
 const PROFILE_KEY = 'battle-arena.account-profile.v1';
-const DEFAULT_API = 'https://www.josemadrid.net';
+const DEFAULT_API = ''; // no account server yet: everyone plays as a guest
 const MODE = { cpu: 'CPU', queue: 'ONLINE', room: 'ONLINE', tournament: 'TOURNAMENT' };
 
 const store = {
@@ -30,6 +31,7 @@ export class AccountError extends Error {
 export class Account {
   constructor(params = new URLSearchParams(location.search)) {
     this.api = (params.get('account-api') || DEFAULT_API).replace(/\/+$/, '');
+    this.enabled = !!this.api;
     this.local = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
     this.token = store.get(TOKEN_KEY);
     // status: 'signed-out' | 'checking' | 'signed-in' | 'offline' (signed in, website unreachable) | 'guest'
@@ -39,7 +41,7 @@ export class Account {
     this.listeners = new Set();
     this.error = '';
     this.takeTokenFromUrl();
-    if (this.local && (params.has('guest') || params.has('autotest'))) this.status = 'guest';
+    if (!this.enabled || (this.local && (params.has('guest') || params.has('autotest')))) this.status = 'guest';
   }
 
   // signed in (or a guest on a local copy): the menus let them fight. A saved sign-in counts while it
@@ -73,23 +75,25 @@ export class Account {
 
   // off to the website to sign in; it comes back to this exact page (invite and tournament links included)
   signIn() {
+    if (!this.enabled) return;
     const state = randomState();
     sessionStorage.setItem(STATE_KEY, state);
     const back = location.origin + location.pathname + location.search;
     location.assign(`${this.api}/battle-arena/connect?${new URLSearchParams({ return_to: back, state })}`);
   }
 
-  playAsGuest() { if (this.local) { this.status = 'guest'; this.emit(); } }
+  playAsGuest() { if (this.local || !this.enabled) { this.status = 'guest'; this.emit(); } }
 
   async signOut() {
     const token = this.token;
     this.setToken(null);
     this.status = 'signed-out';
     this.emit();
-    if (token) fetch(`${this.api}/api/arena/auth/sign-out`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    if (token && this.enabled) fetch(`${this.api}/api/arena/auth/sign-out`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
   }
 
   async call(path, { method = 'GET', body, auth = true } = {}) {
+    if (!this.enabled) throw new AccountError('Accounts are not available yet.', 0, 'disabled');
     const headers = {};
     if (auth) {
       if (!this.token) throw new AccountError('Sign in first.', 401, 'signed_out');
@@ -100,7 +104,7 @@ export class Account {
     try {
       res = await fetch(this.api + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     } catch {
-      throw new AccountError('Could not reach josemadrid.net. Check your connection.', 0, 'network');
+      throw new AccountError('Could not reach the account server. Check your connection.', 0, 'network');
     }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

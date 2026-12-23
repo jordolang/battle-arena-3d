@@ -30,54 +30,16 @@ Power-ups, backstabs, parries and (in tournaments) friendly fire and revives mak
   shrink it with `npx @gltf-transform/cli optimize in.glb models/<id>.glb --texture-size 1024 --texture-compress webp
   --compress meshopt`, then add its id to `REAL_MODEL_IDS`.
 
-## José Madrid Salsa accounts, profiles and leaderboards
-- **Everyone signs in.** The title screen asks players to sign in with their José Madrid Salsa account before they can
-  fight in any mode. **Sign in to play** goes to `https://www.josemadrid.net/battle-arena/connect`, where they sign in
-  (or make a free account) and press **Play as …**; the website sends them straight back to the game, invite and
-  tournament links included. The game keeps a sign-in token in the browser for 90 days; **Sign out** on the profile
-  screen ends it.
-- **Profile** (title screen, **My profile**): the fighter name shown on the boards and online (players can rename
-  themselves), their fundraising group, wins, losses, win rate, knockouts, rounds won, damage, win streaks, all-time
-  rank, favourite fighter and recent matches. A player whose account already belongs to a group (a claimed
-  fundraiser character, or the fundraiser they run) is in that group automatically; anyone else picks a group from the
-  fundraisers running now, and can switch once a week.
-- **Leaderboards** (title screen): fighters or fundraising groups, this week, this month or all time, over every match,
-  versus players only, or one mode. Ranked by wins, then knockouts. Choose a fighter to see their profile.
-- **What gets recorded**: every match a signed-in player fights in (versus CPU, online, tournament) is opened on the
-  website when its first round starts and closed with that player's own result when it ends. The website refuses
-  results a match cannot produce (too fast, too many knockouts or too much damage). Spectating records nothing.
-- **Offline**: if the website cannot be reached a signed-in player keeps playing, but nothing is recorded.
-- **Testing**: `?account-api=URL` points the game at another copy of the website. On a local copy (localhost or a
-  file) **Play as a guest** skips sign-in, and `?autotest` plays as a guest. The website only hands sign-in tokens to
-  the published game (`https://battle-arena-3d-mauve.vercel.app`); other addresses are added on the website with
-  `ARENA_GAME_ORIGINS`.
-
-## José Madrid Salsa fundraiser
-- The title screen shows the José Madrid Salsa Battle Arena logo (`assets/jose-madrid-battle-arena-logo.webp`,
-  a revamp of the official José Madrid Salsa badge; the build inlines it into the single file).
-- Players must be enrolled in a José Madrid Salsa fundraising group. The title screen asks for the group's fundraiser
-  code, and Fight online and fighting in a tournament stay locked until it is filled in (Fight versus the CPU and watching a tournament
-  do not need one). Admins make codes on the website at **Admin → Fundraisers → Battle Arena → Game codes**, so a code
-  works on any device.
-- **Online battles** (the queue and invite rooms) need a code the website confirms: the game checks it with
-  `POST https://www.josemadrid.net/api/arena/game-codes/verify` before queueing, and the host checks every player who
-  joins again, so a group name or a revoked code can't get in.
-- In tournaments the group is the team: everyone who typed the same group (case and spacing don't matter) fights together.
-- **Donate to your team**: under the group field the title screen shows the group's fundraiser from the José Madrid
-  Salsa fundraising site: how much it has raised toward its goal and a **Donate to (group)** button that opens the
-  group's own page (`https://fundraising.josemadrid.net/fundraise/<slug>`) in a new tab, where the site takes the
-  donation. The game never handles payments. The group is matched by its name, its school or its page name; a fundraiser
-  code is first turned into its group's name. A group that isn't found gets **Find your group** (the site's group list).
-  The results screen has the same button.
-- **Goal rewards (cosmetic only)**: a group that has raised half its goal unlocks the **Silver Laurel** (a silver laurel
-  wreath and a silver ring round the fighter's floor marker); at the full goal, the **Golden Crown** (a golden crown,
-  a gold ring and gold-glinting trim). The player's fighter wears it versus the CPU, online and in tournaments, and
-  its name tag gets a ❦ or ♛. Rewards change nothing about how a fighter plays.
-- Where the numbers come from: `api/fundraisers.js` (a Vercel function next to `api/share.js`) reads this month's team
-  standings from the fundraising site's public arena snapshot (`/api/fundraiser/arena/<YYYY-MM>/state`, the same data its
-  spectator arena shows) and passes on each team's name, page, goal and amount raised, cached for a minute. The hosted game
-  asks it at `/api/fundraisers`; the single-file copy asks the hosted one. `?fundraisers-api=URL` points at another
-  copy for testing, and the `FUNDRAISING_SITE_URL` environment variable moves the function to another fundraising site.
+## Runs on its own
+- The game needs no other website. Everyone plays as a guest: fighter levels, the season pass and the locker room
+  are saved in the browser, and online rooms, the queue and tournaments link players directly through PeerJS.
+- **Accounts are off.** The account code (`src/account.js`, `src/account-ui.js`, `src/friends*.js`) is kept so sign-in,
+  profiles, friends and leaderboards can come back on the game's own server later (for example for the iOS and Android
+  apps). With no account server (`DEFAULT_API` is empty) the sign-in box, Friends and Leaderboards are hidden.
+  `?account-api=URL` points a test copy at a server that speaks the same API.
+- **Teams:** the title screen's *Your team* box is optional. In tournaments players with the same team name fight
+  together; when the admin hands out team codes (`registration: 'code'`), the host's own list is the only one checked.
+- Team goal rewards (Silver Laurel, Golden Crown) stay locked: there is no fundraising site to read goals from.
 
 ## Training
 - The tutorial shows one lesson at a time in a panel on the left and moves on when you have done it (Tab skips a lesson).
@@ -91,14 +53,14 @@ Power-ups, backstabs, parries and (in tournaments) friendly fire and revives mak
 ## Fight online: the queues
 - **Fight online** offers four queues, each with its own beacon (`queue-v9`, `hill-v9`, `duo-v9`, `ranked-v9`), so
   players only meet others who picked the same one:
-  - **Free-for-all**: up to 8, last one standing, CPUs fill to 4 (the original queue, described below).
-  - **King of the hill**: free-for-all on the hill rules (see Modes), up to 8, CPUs fill to 4.
+  - **Free-for-all**: up to 4, last one standing, CPUs fill to 4 (the original queue, described below).
+  - **King of the hill**: free-for-all on the hill rules (see Modes), up to 4, CPUs fill to 4.
   - **2v2**: two teams of two (Red and Blue); people are split across the teams as they join, CPUs fill the short side.
   - **Ranked 1v1**: exactly two people and no CPUs. The host waits as long as it takes; once an opponent arrives the
     fight starts after 5 seconds. Best of three, no power-ups. Leaving (or losing the connection) mid-match forfeits.
-    The lobby shows each player's site rating; the rating itself lives on the José Madrid Salsa site.
+    The lobby shows each player's rating when an account server is set up (see Runs on its own).
 - The queue: the first person to queue opens a battle and a 30-second countdown;
-  everyone who queues before it ends lands in the same battle (up to 8; it starts early when full). CPU fighters fill
+  everyone who queues before it ends lands in the same battle (up to 4; it starts early when full). CPU fighters fill
   a battle up to 4. While waiting you pick your fighter and can copy an invite link (`?room=CODE`) for friends.
 - After the battle everyone gets **Queue again** (the same queue) or **Other queues**.
 - How the queue works without a server: the queue opener claims a well-known PeerJS name (`queue-v9` for the free-for-all). Anyone else who
@@ -112,7 +74,7 @@ Power-ups, backstabs, parries and (in tournaments) friendly fire and revives mak
   round; after 120 seconds the leader does. Knocked-out fighters come back after 3.5 seconds on the far side, briefly
   untouchable. CPUs head for the ring and go after whoever holds it. Online, the host sends the hill in each snapshot.
 - **Arcade** (`src/arcade.js`): one player climbs a ladder of five CPU fights (easy, normal, two at once, hard, brutal)
-  and then the boss, El Diablo: a giant Titan, Onyx or Kane with nearly triple health, heavier blows and a golden
+  and then the boss, El Diablo: a giant Titan (a giant Shade when you climb as Titan) with nearly triple health, heavier blows and a golden
   crown, best of three. Losing spends one of three continues and repeats the stage. Score is 1,000 x the stage (x3
   for the boss) plus knockouts, damage and health left; the best score is kept in this browser. Each stage is a normal
   local match, so it goes on your profile and counts toward locker unlocks.
@@ -124,7 +86,7 @@ Power-ups, backstabs, parries and (in tournaments) friendly fire and revives mak
   friend by their fighter name; once they accept you see who is online and who is in which private room. **Join**
   takes you into a friend's room; **Invite** (while you are in a room) pops up a card on their screen with a Join
   button. Invites last 10 minutes.
-- The friends list lives on the José Madrid Salsa site (`/api/arena/friends`, `/friends/presence`,
+- The friends list lives on the account server (`/api/arena/friends`, `/friends/presence`,
   `/friends/invites`). While the game is open it checks in every 30 seconds and at once when you enter or leave a
   private room (`friends.js`); room codes are only ever shown to accepted friends.
 
@@ -138,16 +100,14 @@ Power-ups, backstabs, parries and (in tournaments) friendly fire and revives mak
   allows one every 1.2 seconds.
 
 ## Tournaments
-- **Admin**: on the Tournament screen fill in the name, start time and prize, the fighters per team (1 to 4), rounds to
+- **Admin**: on the Tournament screen fill in the name, start time and prize, the fighters per team (1 or 2, since a fight holds at most four), rounds to
   win a match and whether CPUs fill short teams. Share the tournament code (or the `?t=CODE` link) with the teams ahead
   of time. The code is saved in the admin's browser, so the same code works on the day. At the agreed time press
   **Open tournament room**, wait for the teams, **Draw the bracket**, then **Start** each match.
 - **Fundraiser codes**: by default (**Who can fight: Fundraiser code**) only players who type a fundraiser code on the
   title screen can fight, and they join the team of the group the code belongs to; anyone can still watch. Codes come
-  from two places: the José Madrid Salsa admin panel (website or desktop app), which the host checks with
-  `POST https://www.josemadrid.net/api/arena/game-codes/verify`, or the **Fundraiser codes** list on the admin card
-  (type a group name, **Make code**; saved only in that browser and good for that tournament only). Set **Who can fight** to **Any group name** to skip
-  codes. `?codes-api=URL` points the check at another server for testing.
+  from the **Fundraiser codes** list on the admin card (type a group name, **Make code**; saved only in that browser and
+  good for that tournament only). Set **Who can fight** to **Any group name** to skip codes.
 - **Teams**: enter your fundraiser code (or, if the admin made none, your group's name) on the title screen, open
   Tournament, type the tournament code and press **Fight for my group**. Pick your fighter in the lobby.
 - **Viewers**: type the code and press **Watch**. While watching, the arrow keys pick which fighter the camera follows
@@ -220,7 +180,7 @@ slide from one button to the next. Pause and full-screen buttons sit top-left; u
 and a hint to turn sideways. Keyboard or pad input hides the overlay again (laptops with touch screens).
 
 ### Couch play
-Fight setup has **Players here** (1-4). Each local player uses their keyboard section and/or their controller;
+Fight setup has **Players here** (1-4). A match holds at most four fighters, people and CPUs together, and each fighter appears once: character select greys out fighters another slot (or, online, another player in the room) already holds, and random slots get a fighter nobody took. Each local player uses their keyboard section and/or their controller;
 the fighter list shows which device each one has, and the opening hints show the glyphs of the device in use.
 
 Combos: punch ×3 (ends in a hook), punch-punch-kick, kick-kick (knockdown roundhouse), jump then kick (dive kick).
@@ -298,13 +258,9 @@ replays show exactly what the host simulates.
 | Fighter | Class | Special | Skill 1 | Skill 2 | Skill 3 |
 |---|---|---|---|---|---|
 | Titan | Warrior | Quake Slam | Mountain Fist (huge launching punch) | Tremor Stomp (stun burst) | Avalanche Charge (knockdown rush) |
-| Onyx | Warrior | Iron Will | Shatter Strike (knockdown floor smash) | Guard Crusher (unblockable blow) | Iron Cyclone (spin hits all around) |
-| Kane | Warrior | Chain Spear | Blood Rush (lunge, heals you) | Reaver Slash (slash, heals you) | Crimson Whirl (spin, bleeds) |
-| Viper | Ranged | Venom Rush | Venom Spit (poison glob) | Fang Volley (5 poison darts) | Piercing Fang (passes through a line) |
 | Shade | Ranged | Shadow Step | Shadow Kunai (3 fast knives) | Soul Dagger (steals health) | Phantom Lance (piercing, stuns) |
 | Ember | Mage | Hellfire Orb | Meteor (marked strike on a distant foe, burns) | Flame Lance (burning ray) | Ember Spray (3 burning embers) |
 | Frost | Mage | Glacial Breath | Ice Shards (3 slowing shards) | Glacial Spike (marked strike, freezes) | Frost Ray (slowing ray) |
-| Volt | Mage | Storm Call | Spark Bolt (stuns) | Lightning Arc (piercing ray, stuns) | Ball Lightning (slow huge orb, knockdown) |
 
 Marked strikes (Meteor, Glacial Spike) show a circle under the target first; dodge out of it in time.
 
@@ -312,7 +268,7 @@ Marked strikes (Meteor, Glacial Spike) show a circle under the target first; dod
 - **Character select** opens from the Versus CPU screen (Enter on a fighter), from your seat in an online room or the
   queue, and from your fighter in a tournament lobby. It shows every fighter with a portrait, a turning 3D preview on a
   pedestal (drag to turn), their health, power and speed, their special and skills, and the wardrobe.
-- **Locker room** (title screen) is the same screen for browsing and dressing all eight fighters. The one you confirm
+- **Locker room** (title screen) is the same screen for browsing and dressing all four fighters. The one you confirm
   becomes your usual fighter, offline and online.
 - **Clothing** is real clothing, worn over the body and moving with it: tops (Arena Tee, Tank Top, Hoodie, Serape
   Poncho, Salsa Chef Apron, Biker Jacket, Charro Jacket, José Madrid Tee, Suit of Lights), pants (Fight Shorts, Jeans,
@@ -342,7 +298,7 @@ Marked strikes (Meteor, Glacial Spike) show a circle under the target first; dod
 - **Fighter levels**: the XP levels up the fighter you played, from 1 to 20 (level L to L+1 costs 300 + 100×(L−1) XP).
   Levels 5, 10, 15 and 20 are Bronze, Silver, Gold and Salsa Master mastery. Levels show on the character select
   cards and the Season pass screen.
-- **Challenges**: three daily and three weekly challenges ("Win 3 matches with Volt", "Parry 3 attacks", "Finish a
+- **Challenges**: three daily and three weekly challenges ("Win 3 matches with Frost", "Parry 3 attacks", "Finish a
   match online"…), the same for everyone on the same day or week. Dailies are worth 200 XP, weeklies 750. Days reset
   at local midnight, weeks on Monday.
 - **Season pass**: a season is a calendar month, the same period the fundraisers run on. The pass has 20 tiers at

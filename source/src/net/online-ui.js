@@ -6,7 +6,7 @@ import { lookSummary } from '../cosmetics.js';
 import { shareOnFacebook } from '../share.js';
 import { ONLINE_COLORS, MAX_PLAYERS, QUEUES, cleanCode, isRoomCode, cleanName, saveOnlineSettings } from './session.js';
 import { TEAM_COLORS as QUEUE_TEAM_COLORS, HILL } from '../config.js';
-import { isFundraiserCode, verifyFundraiserCode } from './tournament.js';
+import { } from './tournament.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -162,7 +162,7 @@ export class OnlineMenus {
     const back = key === 't' ? 'tlobby' : 'lobby';
     this.menus.select.open({
       context: key === 't' ? 'Tournament' : s.kind === 'queue' ? 'Online brawl' : 'Online room',
-      fighter: s.settings.fighter,
+      fighter: s.settings.fighter, taken: s.takenFighters(),
       confirm: (def) => (def ? `Fight as ${def.name}` : 'Fight as a random fighter'),
       onConfirm: (f) => { s.settings.fighter = f; },
       onClose: (f, ok) => {
@@ -194,27 +194,11 @@ export class OnlineMenus {
     saveOnlineSettings(s.settings);
   }
 
-  // Online battles are for enrolled fundraising groups: the José Madrid Salsa site checks the code
-  // typed on the title screen, so a code made in its admin panel works on any device. Resolves to
-  // the group's name, or null after telling the player why not. (The host checks everyone again.)
+  // Online battles are open to everyone. The team name typed on the title screen (optional) goes
+  // with the player so tournaments can group them; nothing is checked with any website.
   async checkFundraiser() {
-    const typed = this.menus.group;
-    this.session.fundraiserCode = typed;
-    if (!isFundraiserCode(typed)) {
-      this.setStatus('');
-      this.menus.flagGroup('Online play needs your group\'s fundraiser code (like JM-7KQ4-X2PD), not its name. Ask your organizer for it.');
-      return null;
-    }
-    this.setStatus('Checking your fundraiser code…');
-    try {
-      const name = await verifyFundraiserCode(typed);
-      if (name) return name;
-      this.setStatus('');
-      this.menus.flagGroup('That fundraiser code is not registered. Check it with your organizer.');
-    } catch {
-      this.setStatus('Could not reach the José Madrid Salsa site to check your fundraiser code. Check your connection and try again.', true);
-    }
-    return null;
+    this.session.fundraiserCode = this.menus.group;
+    return true;
   }
 
   inviteLink() {
@@ -287,7 +271,7 @@ export class OnlineMenus {
       const who = m ? `<span style="color:${color}">${esc(m.name)}</span>${mine ? '<small>You</small>' : ''}` : '<span>CPU</span>';
       const fname = m ? (def ? esc(def.name) : 'Random') : 'Random';
       const dress = m && def ? lookSummary(m.looks?.[def.id]) : '';
-      const ftitle = (dress ? `<em class="dress">${esc(dress)}</em> · ` : '') + (def ? `${esc(def.title)} · ${esc(moveSummary(def))}` : m ? 'Any of the eight' : 'Fills the empty seat');
+      const ftitle = (dress ? `<em class="dress">${esc(dress)}</em> · ` : '') + (def ? `${esc(def.title)} · ${esc(moveSummary(def))}` : m ? 'Any free fighter' : 'Fills the empty seat');
       const inner = `<span class="fname">${fname}</span><span class="ftitle">${ftitle}</span>`;
       let team = '';
       if (tc) {
@@ -311,9 +295,11 @@ export class OnlineMenus {
       ? 'A match is running. You join the next one.'
       : `${humans} ${humans === 1 ? 'player' : 'players'} in the room${count > humans ? `, ${count - humans} CPU` : ''}. Up to ${MAX_PLAYERS} people can join.`;
     el.querySelector('.net-actions').dataset.mode = '';
+    // the friends list needs an account server; without one, room links and Facebook invites remain
+    const friends = this.menus.account?.enabled === false ? '' : '<button class="nav big" data-act="to-friends">Invite friends</button>';
     el.querySelector('.net-actions').innerHTML = s.isHost
-      ? '<button class="nav big primary" data-act="net-start">Begin the fight</button><button class="nav big" data-act="to-friends">Invite friends</button><button class="nav big" data-act="net-invite-fb">Invite on Facebook</button><button class="nav big" data-act="to-controls">Controls</button><button class="nav big" data-act="net-leave">Close room</button>'
-      : '<span class="waiting">Waiting for the host…</span><button class="nav big" data-act="to-friends">Invite friends</button><button class="nav big" data-act="to-controls">Controls</button><button class="nav big" data-act="net-leave">Leave room</button>';
+      ? `<button class="nav big primary" data-act="net-start">Begin the fight</button>${friends}<button class="nav big" data-act="net-invite-fb">Invite on Facebook</button><button class="nav big" data-act="to-controls">Controls</button><button class="nav big" data-act="net-leave">Close room</button>`
+      : `<span class="waiting">Waiting for the host…</span>${friends}<button class="nav big" data-act="to-controls">Controls</button><button class="nav big" data-act="net-leave">Leave room</button>`;
 
     if (focusKey) {
       const again = [...el.querySelectorAll('.nav')].find((x) => `${x.dataset.opt || ''}|${x.dataset.act || ''}` === focusKey);
@@ -358,7 +344,7 @@ export class OnlineMenus {
       const who = m ? `<span style="color:${ONLINE_COLORS[m.color]}">${esc(m.name)}</span>${rating}${mine ? '<small>You</small>' : ''}` : `<span>${Q.rated ? 'Searching…' : 'CPU'}</span>`;
       const dress = m && def ? lookSummary(m.looks?.[def.id]) : '';
       const empty = Q.rated ? 'A real opponent takes this seat' : 'A CPU takes this seat if nobody joins';
-      const inner = `<span class="fname">${m ? (def ? esc(def.name) : 'Random') : 'Waiting…'}</span><span class="ftitle">${dress ? `<em class="dress">${esc(dress)}</em> · ` : ''}${def ? `${esc(def.title)} · ${esc(moveSummary(def))}` : m ? 'Any of the eight' : empty}</span>`;
+      const inner = `<span class="fname">${m ? (def ? esc(def.name) : 'Random') : 'Waiting…'}</span><span class="ftitle">${dress ? `<em class="dress">${esc(dress)}</em> · ` : ''}${def ? `${esc(def.title)} · ${esc(moveSummary(def))}` : m ? 'Any free fighter' : empty}</span>`;
       // 2v2: the team each seat fights for (people as the host placed them, CPUs fill the short side)
       const t = Q.teams && m ? (m.team || 0) % Q.teams : -1;
       const team = Q.teams ? `<div class="team" style="--tc:${t >= 0 ? hex(QUEUE_TEAM_COLORS[t]) : '#888'}"><span>${t >= 0 ? esc(L.rules.teamNames?.[t] || `Team ${t + 1}`) : 'Auto'}</span></div>` : '';

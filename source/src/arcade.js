@@ -2,8 +2,8 @@
 // a giant version of a roster fighter with triple health and heavier hands. Losing a fight costs a
 // continue and you try that stage again; run out and the climb is over. Every stage is an ordinary
 // local match in the 'arcade' mode, so it counts on your profile and toward locker unlocks.
-import { ROSTER, SPECIALS } from './config.js';
-import { saveSetup } from './ui.js';
+import { ROSTER, SPECIALS, stepFighter } from './config.js';
+import { saveSetup, dedupeSlots } from './ui.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -11,7 +11,8 @@ const BEST_KEY = 'battle-arena.arcade-best.v1';
 const CONTINUES = 3;
 // [CPU skill, how many foes, rounds to win]
 const STAGES = [['easy', 1, 1], ['normal', 1, 1], ['normal', 2, 1], ['hard', 1, 1], ['brutal', 1, 1]];
-const BOSS_FROM = ['titan', 'onyx', 'kane'];
+// the boss is a giant Titan, or a giant Shade when you climb as Titan
+const BOSS_FROM = ['titan', 'shade'];
 
 // The boss is a roster fighter blown up to giant size: bigger, tougher, harder hitting, a little slower.
 export function bossDef(base) {
@@ -38,8 +39,7 @@ export class Arcade {
     const pick = this.menus.setup.slots[0].fighter;
     const me = pick >= 0 ? pick : Math.floor(Math.random() * ROSTER.length);
     const others = shuffle([...ROSTER.keys()].filter((i) => i !== me));
-    const bosses = shuffle(ROSTER.map((d, i) => i).filter((i) => BOSS_FROM.includes(ROSTER[i].id) && i !== me));
-    const bi = bosses[0];
+    const bi = BOSS_FROM.map((id) => ROSTER.findIndex((d) => d.id === id)).find((i) => i >= 0 && i !== me) ?? others[0];
     let k = 0;
     const stages = STAGES.map(([diff, foes, wins]) => ({ diff, wins, foes: Array.from({ length: foes }, () => others[k++ % others.length]) }));
     stages.push({ diff: 'brutal', wins: 2, foes: [bi], boss: true });
@@ -56,8 +56,9 @@ export class Arcade {
 
   changeFighter(d) {
     if (!this.run || this.run.stage > 0 || this.run.last) return;
-    const s = this.menus.setup.slots[0], n = ROSTER.length;
-    s.fighter = ((s.fighter + 1 + d + n + 1) % (n + 1)) - 1; // -1 = random
+    const s = this.menus.setup.slots[0];
+    s.fighter = stepFighter(s.fighter, d); // -1 = random
+    dedupeSlots(this.menus.setup.slots);
     saveSetup(this.menus.setup);
     this.newRun();
     this.render();

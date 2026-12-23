@@ -8,7 +8,7 @@
 // host leaves a room or a queue battle, another player takes over hosting from the
 // last snapshot and everyone else reconnects to them (migrate()).
 import { wardrobe, sanitizeLook, randomLook } from '../cosmetics.js';
-import { SIM_DT, ROSTER, MOVES, SKILLS, SKILL_IDS, WEAPON_IDS, TEAM_COUNTS, TEAM_DEFAULT_NAMES, ARENA_CHOICES, cleanTeamName, pickArena } from '../config.js';
+import { SIM_DT, ROSTER, MOVES, SKILLS, SKILL_IDS, WEAPON_IDS, TEAM_COUNTS, TEAM_DEFAULT_NAMES, ARENA_CHOICES, MAX_FIGHTERS, ROSTER_VERSION, cleanTeamName, pickArena, legacyFighter, assignFighters, stepFighter } from '../config.js';
 import { AIController } from '../ai.js';
 import { OnlineKeyboardController, NetController, NET_TAPS } from '../input.js';
 import { Projectile } from '../specials.js';
@@ -17,15 +17,17 @@ import { createTransport, createBeacon, TransportError } from './transport.js';
 import { Predictor } from './predict.js';
 import { EMOTE_IDS, ChatGate, cleanChat } from '../social.js';
 import { cleanTier } from '../fundraiser.js';
-import { teamsOf, seedBracket, nextMatch, recordWinner, champion, roundName, groupKey, cleanGroup, cleanText, findFundraiser, isFundraiserCode, verifyFundraiserCode } from './tournament.js';
+import { teamsOf, seedBracket, nextMatch, recordWinner, champion, roundName, groupKey, cleanGroup, cleanText, findFundraiser, isFundraiserCode } from './tournament.js';
 
-export const PROTOCOL = 12;
-export const MAX_PLAYERS = 8;
+// 14: no fundraiser-code check on join (13 on main), and the roster is the four human
+// fighters (indexes changed) with at most four in a match, one of each
+export const PROTOCOL = 14;
+export const MAX_PLAYERS = MAX_FIGHTERS; // 4: people plus CPUs in one fight
 export const MAX_TOURNAMENT = 32;  // fighters and spectators in one tournament room
 export const QUEUE_SECONDS = 30;
 // The online queues. Each has its own well-known beacon, so players only meet others who picked the same one.
-//   brawl   free-for-all, up to 8, CPUs fill to 4
-//   hill    king of the hill, free-for-all, up to 8, CPUs fill to 4
+//   brawl   free-for-all, up to 4, CPUs fill to 4
+//   hill    king of the hill, free-for-all, up to 4, CPUs fill to 4
 //   duo     2v2: two teams of two, CPUs fill empty places
 //   ranked  1v1 for rating: exactly two players, no CPUs; the fight starts as soon as an opponent is found
 export const QUEUES = {
@@ -98,10 +100,16 @@ export function cleanLooks(map) {
 const lookOf = (member, index) => sanitizeLook(member?.looks?.[ROSTER[index]?.id]);
 
 export function loadOnlineSettings() {
-  try { return { name: '', fighter: -1, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { return { name: '', fighter: -1 }; }
+  try {
+    const s = { name: '', fighter: -1, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+    // saves from the eight-fighter roster point at old indexes
+    if (s.rosterV !== ROSTER_VERSION) s.fighter = legacyFighter(s.fighter);
+    if (!(Number.isInteger(s.fighter) && s.fighter >= -1 && s.fighter < ROSTER.length)) s.fighter = -1;
+    return s;
+  } catch { return { name: '', fighter: -1 }; }
 }
 export function saveOnlineSettings(s) {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ name: s.name, fighter: s.fighter })); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ name: s.name, fighter: s.fighter, rosterV: ROSTER_VERSION })); } catch { /* storage unavailable */ }
 }
 
 // Fighters inside event payloads travel as slot numbers.
@@ -139,19 +147,6 @@ function rgbToHex(c) {
   return '#' + m.slice(1, 4).map((x) => (+x).toString(16).padStart(2, '0')).join('');
 }
 
-// The group a fundraiser code made in the José Madrid Salsa admin panel belongs to, checked with the
-// site. Resolves to { name } or { why } (shown to the player); `notCode` explains text that is no code.
-export async function siteGroup(typed, notCode, tail) {
-  if (!isFundraiserCode(typed)) return { why: notCode };
-  try {
-    const name = await verifyFundraiserCode(typed);
-    if (name) return { name };
-    return { why: `That fundraiser code is not registered. Check it with your organizer.${tail}` };
-  } catch {
-    return { why: `The José Madrid Salsa site could not check your fundraiser code just now. Try again in a moment.${tail}` };
-  }
-}
-
 export class NetSession {
   constructor({ game, menus, keyboard, bindings }) {
     this.game = game;
@@ -174,7 +169,7 @@ export class NetSession {
     this.unhook = [];
     this.chat = [];
     this.beacon = null;
-    // who you are on the José Madrid Salsa site, shown in ranked lobbies: { handle, rating }. main.js fills it in.
+    // who you are on the account server, shown in ranked lobbies: { handle, rating }. main.js fills it in.
     this.identity = () => ({});
     // ?predict=0 turns off client-side prediction (for comparing, or if it ever misbehaves)
     this.noPredict = new URLSearchParams(location.search).get('predict') === '0';
@@ -234,7 +229,7 @@ export class NetSession {
     if (admin) {
       this.lobby.tournament = {
         name: cleanText(tournament?.name, 48) || 'Tournament', startsAt: String(tournament?.startsAt || '').slice(0, 32),
-        prize: cleanText(tournament?.prize, 160), teamSize: Math.min(4, Math.max(1, tournament?.teamSize | 0 || 3)),
+        prize: cleanText(tournament?.prize, 160), teamSize: Math.min(MAX_FIGHTERS / 2, Math.max(1, tournament?.teamSize | 0 || 2)),
         wins: Math.min(3, Math.max(1, tournament?.wins | 0 || 2)), fill: tournament?.fill !== false,
         status: 'open', bracket: null, current: null, champion: null, last: '',
         registration: tournament?.registration === 'open' ? 'open' : 'code',
@@ -270,9 +265,8 @@ export class NetSession {
         if (closed) { this.reject(id, closed); return; }
         // in a tournament your fundraising group is your team; without one you can only watch.
         // When the admin requires fundraiser codes, fighters must bring one: it names their group.
-        // Online battles (rooms and the queue) are for enrolled groups only: the site checks the code.
         const group = cleanGroup(msg.group);
-        const check = !tourney ? siteGroup(msg.fc, 'Online play needs your fundraising group\'s code. Type the code your organizer gave you on the title screen.', '')
+        const check = !tourney ? null
           : msg.role === 'player' && this.lobby.tournament.registration === 'code' ? this.registeredGroup(group) : null;
         if (check) {
           this.pending.add(id);
@@ -291,7 +285,8 @@ export class NetSession {
       }
       case 'pick':
         if (member && Number.isInteger(msg.fighter) && msg.fighter >= -1 && msg.fighter < ROSTER.length) {
-          member.fighter = msg.fighter;
+          // each fighter is in a match once: a fighter someone else in the room holds stays theirs
+          if (!this.takenFighters(id).has(msg.fighter)) member.fighter = msg.fighter;
           if (msg.looks) member.looks = cleanLooks(msg.looks);
           this.broadcastLobby();
         }
@@ -331,7 +326,8 @@ export class NetSession {
     const tourney = this.kind === 'tournament';
     const used = new Set(this.lobby.members.map((m) => m.color));
     const color = [...ONLINE_COLORS.keys()].find((c) => !used.has(c)) ?? 0;
-    const fighter = Number.isInteger(msg.fighter) && msg.fighter >= -1 && msg.fighter < ROSTER.length ? msg.fighter : -1;
+    let fighter = Number.isInteger(msg.fighter) && msg.fighter >= -1 && msg.fighter < ROSTER.length ? msg.fighter : -1;
+    if (this.takenFighters(id).has(fighter)) fighter = -1; // someone here already plays them
     let name = cleanName(msg.name);
     const names = new Set(this.lobby.members.map((m) => m.name.toLowerCase()));
     for (let n = 2; names.has(name.toLowerCase()); n++) name = `${cleanName(msg.name).slice(0, 13)} ${n}`;
@@ -349,12 +345,11 @@ export class NetSession {
     if (this.lobby.inMatch) this.game.hud.feed(`<b style="color:${ONLINE_COLORS[color]}">${escHtml(name)}</b> <span>joined and fights next match</span>`);
   }
 
-  // The group a fundraiser code belongs to: the admin's own list first, then the codes made in the
-  // José Madrid Salsa admin panel. Resolves to { name } or { why } (shown to the player).
+  // The group a team code belongs to, from the admin's own list. Resolves to { name } or { why }.
   async registeredGroup(typed) {
     const local = findFundraiser(this.fundraisers, typed);
     if (local) return { name: local.name };
-    return siteGroup(typed, 'This tournament needs your fundraiser code, not the group name. Type the code your organizer gave you on the title screen.', ' Or join to watch.');
+    return { why: isFundraiserCode(typed) ? 'That team code is not on this tournament\'s list. Check it with the admin. Or join to watch.' : 'This tournament needs your team code, not the team name. Type the code the admin gave you on the title screen. Or join to watch.' };
   }
 
   reject(id, reason) {
@@ -505,11 +500,16 @@ export class NetSession {
       return;
     }
     const size = t.fill ? t.teamSize : Math.max(pa.length, pb.length);
-    const pick = (f) => (f >= 0 ? f : Math.floor(Math.random() * ROSTER.length));
+    // one of each fighter: when two people in this fight picked the same one, the later pick gets a free fighter
+    const picks = assignFighters([...pa, ...pb].map((mem) => mem.fighter));
+    const pick = (f) => (f >= 0 ? f : assignFighters([-1], fighters.map((x) => x.def))[0]);
     const fighters = [];
+    let k = 0;
     [pa, pb].forEach((list, side) => {
-      for (const mem of list) { const def = pick(mem.fighter); fighters.push({ def, look: lookOf(mem, def), pname: mem.name, color: ONLINE_COLORS[mem.color], owner: mem.id, team: side, reward: mem.reward || 0 }); }
-      for (let k = list.length; k < size; k++) fighters.push({ def: pick(-1), look: randomLook(), pname: null, color: null, owner: null, team: side });
+      for (const mem of list) { const def = picks[k++]; fighters.push({ def, look: lookOf(mem, def), pname: mem.name, color: ONLINE_COLORS[mem.color], owner: mem.id, team: side, reward: mem.reward || 0 }); }
+    });
+    [pa, pb].forEach((list, side) => {
+      for (let n = list.length; n < size; n++) fighters.push({ def: pick(-1), look: randomLook(), pname: null, color: null, owner: null, team: side });
     });
     t.current = { r: m.r, i: m.i, a: m.a, b: m.b };
     const label = `${roundName(t.bracket, m.r)} · ${t.names[m.a]} vs ${t.names[m.b]}`;
@@ -611,7 +611,7 @@ export class NetSession {
   setRule(key, d) {
     const r = this.lobby.rules;
     const cyc = (arr, v) => arr[(arr.indexOf(v) + d + arr.length) % arr.length];
-    if (key === 'count') r.count = Math.min(MAX_PLAYERS, Math.max(Math.max(2, this.lobby.members.length), r.count + d));
+    if (key === 'count') r.count = Math.min(MAX_FIGHTERS, Math.max(Math.max(2, this.lobby.members.length), r.count + d));
     if (key === 'wins') r.winsNeeded = Math.min(5, Math.max(1, r.winsNeeded + d));
     if (key === 'diff') r.difficulty = cyc(['easy', 'normal', 'hard', 'brutal'], r.difficulty);
     if (key === 'sudden') r.suddenDeath = cyc([0, 45, 60, 75, 90, 120], r.suddenDeath);
@@ -646,15 +646,27 @@ export class NetSession {
     else { this.transport.sendHost({ t: 'team', team: me.team }); this.onLobby(); }
   }
 
+  // Fighters other people in this room hold (roster index -> their name). Each fighter is in a match once,
+  // so the picker skips them. Tournament lobbies hold whole teams, so there the fight itself sorts out repeats.
+  takenFighters(exceptId = this.myId) {
+    if (!this.lobby || this.kind === 'tournament') return new Map();
+    return new Map(this.lobby.members.filter((m) => m.id !== exceptId && m.role !== 'spectator' && m.fighter >= 0).map((m) => [m.fighter, m.name]));
+  }
+
+  // The host keeps each fighter to one person, so the lobby it sends has the final word on ours.
+  syncMyFighter() {
+    const me = this.lobby?.members?.find((m) => m.id === this.myId);
+    if (me && Number.isInteger(me.fighter)) this.settings.fighter = me.fighter;
+  }
+
   pickFighter(d) {
-    const n = ROSTER.length;
-    const cur = this.settings.fighter;
-    this.setFighter(((cur + 1 + d + n + 1) % (n + 1)) - 1); // -1 = random
+    this.setFighter(stepFighter(this.settings.fighter, d, this.takenFighters())); // -1 = random
   }
 
   // Your fighter (roster index, -1 = random) and your looks from the wardrobe, sent to the room.
   // Also called after the wardrobe changes, so the room sees a new outfit at once.
   setFighter(index) {
+    if (this.takenFighters().has(index)) index = -1; // someone else in the room got them first
     this.settings.fighter = index;
     saveOnlineSettings(this.settings);
     const looks = wardrobe.allLooks();
@@ -674,12 +686,13 @@ export class NetSession {
     if (!this.isHost) return;
     if (this.kind === 'tournament') { this.startTournamentMatch(); return; }
     const { rules, members } = this.lobby;
-    const count = Math.max(rules.count, members.length, 2);
-    const pick = (f) => (f >= 0 ? f : Math.floor(Math.random() * ROSTER.length));
+    const count = Math.min(MAX_FIGHTERS, Math.max(rules.count, members.length, 2));
     const tc = rules.teams || 0;
-    const fighters = members.map((m) => { const def = pick(m.fighter); return { def, look: lookOf(m, def), pname: m.name, color: ONLINE_COLORS[m.color], owner: m.id, team: tc ? m.team % tc : -1, reward: m.reward || 0 }; });
+    // one of each fighter: people keep their pick (first come, first served), random places and CPUs get what is left
+    const picks = assignFighters([...members.map((m) => m.fighter), ...Array(Math.max(0, count - members.length)).fill(-1)]);
+    const fighters = members.slice(0, count).map((m, i) => { const def = picks[i]; return { def, look: lookOf(m, def), pname: m.name, color: ONLINE_COLORS[m.color], owner: m.id, team: tc ? m.team % tc : -1, reward: m.reward || 0 }; });
     while (fighters.length < count) {
-      const cpu = { def: pick(-1), look: randomLook(), pname: null, color: null, owner: null, team: -1 };
+      const cpu = { def: picks[fighters.length], look: randomLook(), pname: null, color: null, owner: null, team: -1 };
       if (tc) {
         const sizes = Array(tc).fill(0);
         for (const f of fighters) sizes[f.team]++;
@@ -854,6 +867,7 @@ export class NetSession {
       case 'welcome':
         this.myId = msg.id;
         this.lobby = msg.lobby;
+        this.syncMyFighter();
         this.pendingJoin?.resolve();
         this.onLobby();
         break;
@@ -874,6 +888,7 @@ export class NetSession {
       case 'lobby':
         if (!msg.lobby) return;
         this.lobby = msg.lobby;
+        this.syncMyFighter();
         if (msg.back && this.game.online === 'client') this.endMatchLocally();
         this.onLobby(msg.back);
         break;

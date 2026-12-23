@@ -100,9 +100,9 @@ export class ProgressionMenus {
     const head = g.team
       ? `<p class="gt-team"><b>${esc(g.team.name)}</b> ${g.team.goal ? `${money(g.team.raised)} of ${money(g.team.goal)} raised this month` : ''}</p>
          ${g.team.goal ? `<div class="fr-bar"><i style="width:${pct(g.team.raised, g.team.goal).toFixed(1)}%"></i></div>` : ''}`
-      : '<p class="gt-team">Enter your fundraiser code on the title screen to join your group\'s track.</p>';
+      : '<p class="gt-team">Team goals are not running right now.</p>';
     return `${head}<p class="gt-note">When your group reaches each step of its goal this month, everyone in it earns season XP faster and gets the reward.</p>
-      <div class="gt-list">${steps}</div><button class="nav fr-donate" data-act="donate">${g.team ? `Donate to ${esc(g.team.name)}` : 'Support a fundraiser'}</button>`;
+      <div class="gt-list">${steps}</div>`;
   }
 
   // The results screen's summary of what the match earned (r from progression.recordMatch, or null).

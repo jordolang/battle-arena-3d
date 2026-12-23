@@ -87,7 +87,7 @@ export class TournamentMenus {
     const groups = this.settings.groups;
     this.screen.querySelector('.t-codes-help').textContent = this.settings.registration === 'open'
       ? 'Who can fight is set to any group name, so codes are not checked. Switch it to Fundraiser code to require them.'
-      : 'Players fight with a fundraiser code typed on the title screen. Codes made in the José Madrid Salsa admin panel (Fundraisers, Battle Arena, Game codes) work on any device and for online play too; codes made here are saved only in this browser, so host from here. Anyone can watch.';
+      : 'Players fight with a team code typed on the title screen. Codes made here are saved only in this browser, so host from here. Anyone can watch.';
     this.screen.querySelector('.t-codes-list').innerHTML = groups.map((g) => `<div class="t-code-row"><span class="g">${esc(g.name)}</span><b class="code-chip">${esc(g.code)}</b>` +
       `<button class="nav link" data-act="t-copycode" data-id="${esc(g.code)}">Copy</button>` +
       `<button class="nav link kick" data-act="t-delcode" data-id="${esc(g.code)}" title="Remove ${esc(g.name)}">✕</button></div>`).join('') +
@@ -146,7 +146,7 @@ export class TournamentMenus {
       case 't-host': {
         if (this.busy) return true;
         this.prepareName();
-        this.settings.name = cleanText(this.form.title.value, 48) || 'José Madrid Salsa Showdown';
+        this.settings.name = cleanText(this.form.title.value, 48) || 'Battle Arena 3D Showdown';
         this.settings.prize = cleanText(this.form.prize.value, 160);
         this.settings.startsAt = this.form.when.value;
         saveTournamentSettings(this.settings);
@@ -196,7 +196,7 @@ export class TournamentMenus {
       }
       case 't-copycode': {
         const g = this.settings.groups.find((x) => x.code === el?.dataset.id);
-        if (g) await this.copyText(`${g.name}: your José Madrid Salsa Battle Arena fundraiser code is ${g.code}. Type it in the Fundraiser code box on the title screen.`, `Copied ${g.name}'s code.`);
+        if (g) await this.copyText(`${g.name}: your Battle Arena 3D team code is ${g.code}. Type it in the team box on the title screen.`, `Copied ${g.name}'s code.`);
         return true;
       }
       case 't-copycodes':

@@ -1,7 +1,8 @@
 // Keyboard-first menus: title, fight setup, controls/rebinding, pause, results.
 import { shareOnFacebook, shareAnywhere, shareClip, saveClip } from './share.js';
 import { ROSTER, DIFFICULTY, ACTIONS, ACTION_LABELS, PLAYER_COLORS, DEFAULT_BINDINGS, SPECIALS, SKILLS, keyLabel,
-  TEAM_COLORS, TEAM_DEFAULT_NAMES, TEAM_COUNTS, HILL, ARENAS, ARENA_CHOICES, cleanTeamName, arenaLabel } from './config.js';
+  TEAM_COLORS, TEAM_DEFAULT_NAMES, TEAM_COUNTS, HILL, ARENAS, ARENA_CHOICES, MAX_FIGHTERS, ROSTER_VERSION, cleanTeamName, arenaLabel,
+  legacyFighter, stepFighter } from './config.js';
 import { saveBindings, devices } from './input.js';
 import { padLabel, PAD_RESERVED } from './padmap.js';
 import { lookupGroup, donateUrl, REWARDS } from './fundraiser.js';
@@ -19,9 +20,9 @@ export function moveSummary(def) {
 export function defaultSetup() {
   return {
     count: 4, winsNeeded: 2, difficulty: 'normal', suddenDeath: 75, arena: 'random', quality: 'auto', music: 70, sfx: 90,
-    players: 1, touch: 'auto', touchSize: 1, game: 'brawl',
+    players: 1, touch: 'auto', touchSize: 1, game: 'brawl', rosterV: ROSTER_VERSION,
     teams: { count: 0, names: [...TEAM_DEFAULT_NAMES] },
-    slots: Array.from({ length: 8 }, (_, i) => ({ control: i === 0 ? 0 : 'cpu', fighter: i % ROSTER.length, team: i % 4 })),
+    slots: Array.from({ length: MAX_FIGHTERS }, (_, i) => ({ control: i === 0 ? 0 : 'cpu', fighter: i % ROSTER.length, team: i % 4 })),
   };
 }
 
@@ -33,8 +34,26 @@ export function loadSetup() {
     const teams = { ...d.teams, ...(s.teams || {}) };
     teams.names = d.teams.names.map((n, i) => cleanTeamName(teams.names?.[i] ?? n, i));
     if (!TEAM_COUNTS.includes(teams.count)) teams.count = 0;
-    return { ...d, ...s, teams, slots: d.slots.map((slot, i) => ({ ...slot, ...(s.slots?.[i] || {}) })) };
+    const slots = d.slots.map((slot, i) => ({ ...slot, ...(s.slots?.[i] || {}) }));
+    // a setup saved with the eight-fighter roster points at old indexes
+    if (s.rosterV !== ROSTER_VERSION) for (const slot of slots) slot.fighter = legacyFighter(slot.fighter);
+    for (const slot of slots) if (!(Number.isInteger(slot.fighter) && slot.fighter >= -1 && slot.fighter < ROSTER.length)) slot.fighter = -1;
+    dedupeSlots(slots);
+    const out = { ...d, ...s, rosterV: ROSTER_VERSION, teams, slots };
+    out.count = Math.min(MAX_FIGHTERS, Math.max(2, out.count | 0 || 2));
+    out.players = Math.min(MAX_FIGHTERS, Math.max(1, out.players | 0 || 1));
+    return out;
   } catch { return d; }
+}
+// Each fighter appears once per match: a slot repeating an earlier slot's fighter goes back to random.
+export function dedupeSlots(slots) {
+  const seen = new Set();
+  for (const slot of slots) {
+    if (slot.fighter < 0) continue;
+    if (seen.has(slot.fighter)) slot.fighter = -1;
+    else seen.add(slot.fighter);
+  }
+  return slots;
 }
 export function saveSetup(s) { try { localStorage.setItem(SETUP_KEY, JSON.stringify(s)); } catch { /* ignore */ } }
 
@@ -355,13 +374,19 @@ export class Menus {
     this.select.open({
       context: you ? (this.players > 1 ? `Versus CPU · P${i + 1}` : 'Versus CPU') : `Versus CPU · opponent ${i - this.players + 1}`,
       heading: you ? 'Choose your fighter' : 'Choose a CPU fighter',
-      fighter: slot.fighter, wardrobe: you,
-      note: 'CPU fighters dress themselves, sometimes in gear you have not unlocked yet.',
+      fighter: slot.fighter, wardrobe: you, taken: this.takenBy(i),
+      note: 'CPU fighters dress themselves, sometimes in gear you have not unlocked yet. Each fighter can only be in the match once.',
       confirm: (def) => (you ? (def ? `Fight as ${def.name}` : 'Fight as a random fighter') : (def ? `Send in ${def.name}` : 'Random CPU')),
-      onConfirm: (f) => { slot.fighter = f; saveSetup(this.setup); },
+      onConfirm: (f) => { slot.fighter = f; dedupeSlots(this.setup.slots); saveSetup(this.setup); },
       onClose: () => this.screens.setup.querySelector(`[data-cs="${i}"]`)?.focus({ preventScroll: true }),
       back: 'setup',
     });
+  }
+
+  // Fighters the other slots of the Versus CPU match already hold (each fighter fights once per match).
+  takenBy(i) {
+    const s = this.setup;
+    return new Map(s.slots.slice(0, s.count).flatMap((x, j) => (j !== i && x.fighter >= 0 ? [[x.fighter, j < this.players ? (this.players === 1 ? 'You' : `P${j + 1}`) : 'CPU']] : [])));
   }
 
   // The locker room: browse every fighter and dress them; the one you confirm becomes your usual fighter.
@@ -374,6 +399,7 @@ export class Menus {
       onConfirm: (f) => {
         wardrobe.favourite = f;
         this.setup.slots[0].fighter = f;
+        dedupeSlots(this.setup.slots);
         saveSetup(this.setup);
         this.cb.onFavourite?.(f);
       },
@@ -384,7 +410,7 @@ export class Menus {
 
   // Fight is you against CPU fighters, free-for-all. Up to four people on one device
   // (keyboard sections and controllers) can join in as P1-P4.
-  get players() { return Math.min(4, Math.max(1, this.setup.players || 1), this.setup.count); }
+  get players() { return Math.min(MAX_FIGHTERS, Math.max(1, this.setup.players || 1), this.setup.count); }
 
   buildMatchSetup() {
     const s = this.setup;
@@ -404,8 +430,9 @@ export class Menus {
     if (!['game', 'count', 'wins', 'diff', 'sudden', 'arena', 'quality', 'music', 'sfx', 'control', 'fighter', 'teams', 'team', 'players'].includes(key)) { this.cb.onOpt?.(key, el, d); return; }
     switch (key) {
       case 'game': s.game = s.game === 'hill' ? 'brawl' : 'hill'; break;
-      case 'count': s.count = Math.min(8, Math.max(2, s.players, s.count + d)); break;
-      case 'players': s.players = Math.min(4, Math.max(1, s.players + d)); s.count = Math.max(s.count, s.players, 2); break;
+      // at most four fighters in a match, people and CPUs together; one player still gets a CPU to fight
+      case 'count': s.count = Math.min(MAX_FIGHTERS, Math.max(2, s.players, s.count + d)); break;
+      case 'players': s.players = Math.min(MAX_FIGHTERS, Math.max(1, s.players + d)); s.count = Math.min(MAX_FIGHTERS, Math.max(s.count, s.players, 2)); break;
       case 'wins': s.winsNeeded = Math.min(5, Math.max(1, s.winsNeeded + d)); break;
       case 'diff': s.difficulty = cyc(DIFFS, s.difficulty); break;
       case 'sudden': s.suddenDeath = cyc(SUDDEN, s.suddenDeath); break;
@@ -425,12 +452,11 @@ export class Menus {
         s.slots[i].control = v;
         break;
       }
-      case 'fighter': {
-        const n = ROSTER.length;
-        s.slots[i].fighter = ((s.slots[i].fighter + 1 + d + n + 1) % (n + 1)) - 1; // -1 = random
+      case 'fighter': // -1 = random; fighters another slot holds are skipped
+        s.slots[i].fighter = stepFighter(s.slots[i].fighter, d, this.takenBy(i));
         break;
-      }
     }
+    dedupeSlots(s.slots);
     saveSetup(s);
     const focusKey = `${key}:${el.dataset.i ?? ''}`;
     this.renderSetup();
@@ -473,7 +499,7 @@ export class Menus {
         <div class="who"><span ${whoColor}>${who}</span>${how}</div>
         <button class="nav opt fighter" data-opt="fighter" data-i="${i}" data-cs="${i}">
           <span class="fname">${def ? esc(def.name) : 'Random'}</span>
-          <span class="ftitle">${dress ? `<em class="dress">${esc(dress)}</em> · ` : ''}${def ? `${esc(def.title)} · ${esc(moveSummary(def))}` : 'Any of the eight'}</span>
+          <span class="ftitle">${dress ? `<em class="dress">${esc(dress)}</em> · ` : ''}${def ? `${esc(def.title)} · ${esc(moveSummary(def))}` : 'Any fighter nobody else took'}</span>
         </button>${teamBtn}
       </div>`;
     }).join('');
